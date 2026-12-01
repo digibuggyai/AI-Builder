@@ -48,14 +48,14 @@ function specChecks(build: Build): { tone: Tone; text: string }[] {
   if (ram && board) {
     checks.push(ram.memoryType === board.memoryType ? { tone: "ok", text: `${ram.memoryType} ✓` } : { tone: "bad", text: `${ram.memoryType} ≠ ${board.memoryType}` });
   }
-  if (gpu && pcCase) {
+  if (gpu && pcCase && pcCase.maxGpuLengthMm != null && gpu.lengthMm != null) {
     const spare = pcCase.maxGpuLengthMm - gpu.lengthMm;
     checks.push({ tone: spare < 0 ? "bad" : spare < 15 ? "warn" : "ok", text: `GPU ${gpu.lengthMm} mm · fits ${pcCase.maxGpuLengthMm}` });
   }
-  if (cooler?.type === "Air" && cooler.heightMm != null && pcCase) {
+  if (cooler?.type === "Air" && cooler.heightMm != null && pcCase?.maxCoolerHeightMm != null) {
     checks.push({ tone: cooler.heightMm <= pcCase.maxCoolerHeightMm ? "ok" : "bad", text: `Cooler ${cooler.heightMm} mm · max ${pcCase.maxCoolerHeightMm}` });
   }
-  if (cooler && cpu) {
+  if (cooler && cpu && cooler.tdpRatingW != null) {
     checks.push({ tone: cooler.tdpRatingW >= cpu.tdpW ? "ok" : "bad", text: `${cooler.tdpRatingW} W cooling · CPU ${cpu.tdpW} W` });
   }
   const wattage = estimateWattage(build);

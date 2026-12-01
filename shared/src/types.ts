@@ -11,6 +11,9 @@ export type PartBase = {
   inStock: boolean;
   buyUrl: string | null;
   imageUrl: string | null;
+  group?: string | null;
+  details?: string | null;
+  sku?: string | null;
 };
 
 export type Cpu = PartBase & {
@@ -31,7 +34,7 @@ export type Gpu = PartBase & {
   chipMaker: "NVIDIA" | "AMD" | "Intel";
   chipset: string;
   vramGb: number;
-  lengthMm: number;
+  lengthMm: number | null;
   slotWidth: string | null;
   tdpW: number;
   recommendedPsuW: number;
@@ -44,12 +47,12 @@ export type Motherboard = PartBase & {
   chipset: string;
   formFactor: FormFactor;
   memoryType: MemoryType;
-  ramSlots: number;
-  maxRamGb: number;
+  ramSlots: number | null;
+  maxRamGb: number | null;
   maxRamSpeedMts: number | null;
-  m2Slots: number;
-  sataPorts: number;
-  pcieVersion: number;
+  m2Slots: number | null;
+  sataPorts: number | null;
+  pcieVersion: number | null;
   hasWifi: boolean;
 };
 
@@ -74,7 +77,7 @@ export type Storage = PartBase & {
 export type Psu = PartBase & {
   wattage: number;
   efficiency: string;
-  modular: "Full" | "Semi" | "Non";
+  modular: "Full" | "Semi" | "Non" | null;
   formFactor: PsuFormFactor;
   has12v2x6: boolean;
 };
@@ -82,28 +85,28 @@ export type Psu = PartBase & {
 export type Cooler = PartBase & {
   type: "Air" | "Liquid";
   sockets: string[];
-  tdpRatingW: number;
+  tdpRatingW: number | null;
   heightMm: number | null;
   radiatorMm: number | null;
 };
 
 export type Case = PartBase & {
-  motherboardSupport: FormFactor[];
+  motherboardSupport: FormFactor[] | null;
   psuSupport: PsuFormFactor[];
-  maxGpuLengthMm: number;
-  maxCoolerHeightMm: number;
-  radiatorSupportMm: number[];
+  maxGpuLengthMm: number | null;
+  maxCoolerHeightMm: number | null;
+  radiatorSupportMm: number[] | null;
   drives25: number;
   drives35: number;
   color: string | null;
 };
 
 export type Monitor = PartBase & {
-  sizeInch: string;
-  widthPx: number;
-  heightPx: number;
-  refreshHz: number;
-  panel: "IPS" | "VA" | "TN" | "OLED";
+  sizeInch: string | null;
+  widthPx: number | null;
+  heightPx: number | null;
+  refreshHz: number | null;
+  panel: "IPS" | "VA" | "TN" | "OLED" | null;
   responseMs: string | null;
 };
 
@@ -138,7 +141,7 @@ export type Catalog = { [K in Category]: PartByCategory[K][] };
 export type Build = { [K in Category]?: PartByCategory[K] };
 
 export type Issue = {
-  level: "error" | "warning";
+  level: "error" | "warning" | "info";
   code: string;
   parts: Category[];
   message: string;

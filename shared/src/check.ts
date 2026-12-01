@@ -26,11 +26,11 @@ export function checkBuild(build: Build): Issue[] {
     add("error", "cpu-ram-type", ["cpu", "ram"],
       `${cpu.name} supports ${cpu.memoryTypes.join(" and ")} only, not ${ram.memoryType}.`);
   }
-  if (ram && board && ram.modules > board.ramSlots) {
+  if (ram && board && board.ramSlots != null && ram.modules > board.ramSlots) {
     add("error", "ram-slots", ["ram", "motherboard"],
       `This RAM kit has ${ram.modules} sticks, but the motherboard has only ${board.ramSlots} slots.`);
   }
-  if (ram && board && ram.capacityGb > board.maxRamGb) {
+  if (ram && board && board.maxRamGb != null && ram.capacityGb > board.maxRamGb) {
     add("error", "ram-capacity", ["ram", "motherboard"],
       `The motherboard supports up to ${board.maxRamGb} GB, but this kit is ${ram.capacityGb} GB.`);
   }
@@ -39,11 +39,19 @@ export function checkBuild(build: Build): Issue[] {
       `NVMe drives need an M.2 slot, and this motherboard has none.`);
   }
 
-  if (pcCase && board && !pcCase.motherboardSupport.includes(board.formFactor)) {
-    add("error", "case-board", ["case", "motherboard"],
-      `A ${board.formFactor} motherboard doesn't fit this case. It takes ${pcCase.motherboardSupport.join(", ")}.`);
+  if (pcCase && board) {
+    if (pcCase.motherboardSupport == null) {
+      add("info", "verify-case-board", ["case", "motherboard"],
+        `We'll confirm the ${board.formFactor} motherboard fits this case before assembly.`);
+    } else if (!pcCase.motherboardSupport.includes(board.formFactor)) {
+      add("error", "case-board", ["case", "motherboard"],
+        `A ${board.formFactor} motherboard doesn't fit this case. It takes ${pcCase.motherboardSupport.join(", ")}.`);
+    }
   }
-  if (pcCase && gpu) {
+  if (pcCase && gpu && (pcCase.maxGpuLengthMm == null || gpu.lengthMm == null)) {
+    add("info", "verify-case-gpu", ["case", "gpu"],
+      `We'll check the graphics card's length against this case before assembly.`);
+  } else if (pcCase && gpu && pcCase.maxGpuLengthMm != null && gpu.lengthMm != null) {
     const spare = pcCase.maxGpuLengthMm - gpu.lengthMm;
     if (spare < 0) {
       add("error", "case-gpu", ["case", "gpu"],
@@ -53,11 +61,15 @@ export function checkBuild(build: Build): Issue[] {
         `The GPU fits with only ${spare} mm to spare. Cables may be tight.`);
     }
   }
-  if (pcCase && cooler?.type === "Air" && cooler.heightMm != null && cooler.heightMm > pcCase.maxCoolerHeightMm) {
+  if (pcCase && cooler?.type === "Air" && cooler.heightMm != null && pcCase.maxCoolerHeightMm != null && cooler.heightMm > pcCase.maxCoolerHeightMm) {
     add("error", "case-cooler", ["case", "cooler"],
       `The cooler is ${cooler.heightMm} mm tall, but this case fits up to ${pcCase.maxCoolerHeightMm} mm.`);
   }
-  if (pcCase && cooler?.type === "Liquid" && cooler.radiatorMm != null &&
+  if (pcCase && cooler?.type === "Liquid" && cooler.radiatorMm != null && pcCase.radiatorSupportMm == null) {
+    add("info", "verify-case-radiator", ["case", "cooler"],
+      `We'll confirm the case has room for the ${cooler.radiatorMm} mm radiator.`);
+  }
+  if (pcCase && cooler?.type === "Liquid" && cooler.radiatorMm != null && pcCase.radiatorSupportMm != null &&
       !pcCase.radiatorSupportMm.includes(cooler.radiatorMm)) {
     add("error", "case-radiator", ["case", "cooler"],
       `This case has no room for a ${cooler.radiatorMm} mm radiator.`);
@@ -71,7 +83,11 @@ export function checkBuild(build: Build): Issue[] {
     add("error", "cooler-socket", ["cpu", "cooler"],
       `This cooler doesn't mount on ${cpu.socket} CPUs.`);
   }
-  if (cpu && cooler) {
+  if (cpu && cooler && cooler.tdpRatingW == null && cooler.type === "Air" && cpu.tdpW >= 125) {
+    add("info", "verify-cooler-tdp", ["cpu", "cooler"],
+      `${cpu.name} runs hot. We'll confirm this air cooler keeps it quiet, or suggest a liquid cooler.`);
+  }
+  if (cpu && cooler && cooler.tdpRatingW != null) {
     if (cooler.tdpRatingW < cpu.tdpW) {
       add("error", "cooler-tdp", ["cpu", "cooler"],
         `${cpu.name} makes ${cpu.tdpW} W of heat, but this cooler handles only ${cooler.tdpRatingW} W.`);

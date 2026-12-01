@@ -18,6 +18,8 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
   const [copied, setCopied] = useState(false);
   const errors = issues.filter((i) => i.level === "error");
   const warnings = issues.filter((i) => i.level === "warning");
+  const notes = issues.filter((i) => i.level === "info");
+  const problems = errors.length + warnings.length;
   const psu = build.psu;
   const load = psu ? Math.round((wattage / psu.wattage) * 100) : null;
   const barColour = load == null ? "" : load >= 100 ? "bg-error" : load > 77 ? "bg-warn" : "bg-ok";
@@ -59,7 +61,7 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
           <h3 className="text-sm font-semibold">Compatibility</h3>
           {chosen < 2 && issues.length === 0 ? (
             <p className="mt-1.5 text-sm text-muted">Add two or more parts to check them against each other.</p>
-          ) : issues.length === 0 ? (
+          ) : problems === 0 ? (
             <p className="mt-1.5 text-sm text-ok">✓ No problems found.</p>
           ) : (
             <ul className="mt-2 space-y-2 text-sm">
@@ -76,6 +78,16 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
                 </li>
               ))}
             </ul>
+          )}
+          {notes.length > 0 && (
+            <div className="mt-3 rounded-lg bg-surface-2 px-3 py-2.5">
+              <p className="text-xs font-semibold">Our team will confirm in store</p>
+              <ul className="mt-1 space-y-1 text-xs text-muted">
+                {notes.map((i) => (
+                  <li key={i.code}>{i.message}</li>
+                ))}
+              </ul>
+            </div>
           )}
         </section>
 

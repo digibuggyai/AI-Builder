@@ -16,7 +16,7 @@ export const CATEGORY_META: Record<
 };
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
-export const formatINR = (rupees: number | null) => (rupees == null ? "Price soon" : inr.format(rupees));
+export const formatINR = (rupees: number | null) => (rupees == null ? "Ask for price" : inr.format(rupees));
 
 const size = (gb: number) => (gb >= 1000 ? `${gb / 1000} TB` : `${gb} GB`);
 const resolutionName: Record<string, string> = {
@@ -25,7 +25,7 @@ const resolutionName: Record<string, string> = {
   "3840x2160": "4K",
   "3440x1440": "Ultrawide QHD",
 };
-const compact = (items: (string | null | false)[]) => items.filter((x): x is string => Boolean(x));
+const compact = (items: (string | null | undefined | false)[]) => items.filter((x): x is string => Boolean(x));
 
 const chipMakers: { [K in Category]: (p: PartByCategory[K]) => string[] } = {
   cpu: (p) => compact([
@@ -36,7 +36,7 @@ const chipMakers: { [K in Category]: (p: PartByCategory[K]) => string[] } = {
     p.memoryTypes.join(" / "),
     !p.hasIntegratedGraphics && "No built-in graphics",
   ]),
-  motherboard: (p) => compact([p.socket, p.chipset, p.formFactor, p.memoryType, `${p.m2Slots}× M.2`, p.hasWifi && "Wi-Fi"]),
+  motherboard: (p) => compact([p.socket, p.chipset, p.formFactor, p.memoryType, p.m2Slots != null && `${p.m2Slots}× M.2`, p.hasWifi && "Wi-Fi"]),
   ram: (p) => compact([
     `${p.capacityGb} GB (${p.modules}×${p.capacityGb / p.modules} GB)`,
     p.memoryType,
@@ -44,25 +44,26 @@ const chipMakers: { [K in Category]: (p: PartByCategory[K]) => string[] } = {
     p.casLatency != null && `CL${p.casLatency}`,
     p.rgb && "RGB",
   ]),
-  gpu: (p) => compact([p.chipset, `${p.vramGb} GB`, `${p.lengthMm} mm long`, `${p.tdpW} W`]),
+  gpu: (p) => compact([p.chipset, `${p.vramGb} GB`, p.lengthMm != null && `${p.lengthMm} mm long`, `${p.tdpW} W`]),
   storage: (p) => compact([p.type, size(p.capacityGb), p.readMbps != null && `${p.readMbps.toLocaleString("en-IN")} MB/s`]),
-  psu: (p) => compact([`${p.wattage} W`, p.efficiency, `${p.modular === "Non" ? "Non" : p.modular}-modular`, p.formFactor]),
+  psu: (p) => compact([`${p.wattage} W`, p.efficiency, p.modular && `${p.modular} modular`, p.formFactor]),
   cooler: (p) => compact([
-    p.type === "Air" ? "Air" : `${p.radiatorMm} mm liquid`,
-    `${p.tdpRatingW} W rated`,
+    p.type === "Air" ? "Air" : p.radiatorMm ? `${p.radiatorMm} mm liquid` : "Liquid",
+    p.tdpRatingW != null && `${p.tdpRatingW} W rated`,
     p.heightMm != null && `${p.heightMm} mm tall`,
   ]),
   case: (p) => compact([
-    p.motherboardSupport.join(" / "),
-    `GPU up to ${p.maxGpuLengthMm} mm`,
-    `Cooler up to ${p.maxCoolerHeightMm} mm`,
+    p.motherboardSupport?.join(" / "),
+    p.maxGpuLengthMm != null && `GPU up to ${p.maxGpuLengthMm} mm`,
+    p.maxCoolerHeightMm != null && `Cooler up to ${p.maxCoolerHeightMm} mm`,
     p.color,
   ]),
   monitor: (p) => compact([
-    `${Number(p.sizeInch)}″`,
-    resolutionName[`${p.widthPx}x${p.heightPx}`] ?? `${p.widthPx}×${p.heightPx}`,
-    `${p.refreshHz} Hz`,
+    p.sizeInch && `${Number(p.sizeInch)}″`,
+    p.widthPx != null && (resolutionName[`${p.widthPx}x${p.heightPx}`] ?? `${p.widthPx}×${p.heightPx}`),
+    p.refreshHz != null && `${p.refreshHz} Hz`,
     p.panel,
+    p.group,
   ]),
 };
 
