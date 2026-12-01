@@ -20,7 +20,8 @@ function push(kind: ToastKind, title: string, text?: string) {
   const id = nextId++;
   toasts = [...toasts.slice(-2), { id, kind, title, text }];
   emit();
-  setTimeout(() => dismiss(id), kind === "error" ? 6000 : 3500);
+  const mobile = typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
+  setTimeout(() => dismiss(id), kind === "error" ? (mobile ? 4500 : 6000) : mobile ? 2200 : 3500);
   return id;
 }
 

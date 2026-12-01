@@ -104,6 +104,17 @@ export function SiteHeader() {
               );
             })}
             <ThemeToggle className={`hidden md:grid ${overHero ? "text-white/75 hover:bg-white/10 hover:text-white" : "text-muted hover:bg-surface-2 hover:text-foreground"}`} />
+            <a
+              href={SITE.whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat with Digibuggy on WhatsApp"
+              className={`grid size-10 place-items-center rounded-full transition-colors ${
+                overHero ? "text-white hover:bg-white/10" : "text-[#1f9d55] hover:bg-surface-2"
+              }`}
+            >
+              <MessageCircle className="size-5" aria-hidden />
+            </a>
             <Link
               href="/beginner"
               className={`ml-1 hidden rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:block ${

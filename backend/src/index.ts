@@ -1,5 +1,6 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { db } from "./context";
@@ -13,6 +14,7 @@ import { startSheetSchedule } from "./sheet/sync";
 const app = new Hono();
 
 app.use(logger());
+app.use(compress());
 app.use("*", cors({ origin: (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",") }));
 
 app.get("/health", (c) => c.json({ ok: true }));

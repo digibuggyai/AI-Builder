@@ -3,7 +3,8 @@ import { Archivo, Figtree } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/Toaster";
-import { SITE } from "@/lib/site";
+import { JsonLd } from "@/components/JsonLd";
+import { SITE, storeSchema } from "@/lib/site";
 import "./globals.css";
 
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
@@ -16,6 +17,9 @@ export const metadata: Metadata = {
     template: "%s · Digibuggy PC Builder",
   },
   description: SITE.description,
+  keywords: ["custom PC build", "PC builder India", "gaming PC Nehru Place", "PC parts price India", "build PC online Delhi", "Digibuggy"],
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
   applicationName: SITE.name,
   openGraph: {
     type: "website",
@@ -49,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <JsonLd data={storeSchema} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <SiteHeader />

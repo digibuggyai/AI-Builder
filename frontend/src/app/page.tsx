@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gamepad2, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
 import { LivePc } from "@/components/LivePc";
 import { formatINR } from "@/lib/parts";
 import { SITE } from "@/lib/site";
@@ -65,6 +66,14 @@ const faqs = [
     q: "What does Pre-book mean?",
     a: "The part isn't on our shelf today. We order it for you, and we'll tell you when it arrives before you pay.",
   },
+  {
+    q: "What is the minimum budget for a custom PC?",
+    a: "Builds start at ₹1,10,000 for the PC itself. Beginner mode picks the best parts for your budget and use, from esports to 4K gaming and AI work.",
+  },
+  {
+    q: "Can I see the PC before I pay?",
+    a: `Yes. Send your build on WhatsApp and visit our ${SITE.store} store. We show you the parts and build, and you pay in person.`,
+  },
   { q: "Do I need an account?", a: "No. You can build, check and share a PC without signing up." },
 ];
 
@@ -74,9 +83,16 @@ function Eyebrow({ children, light }: { children: React.ReactNode; light?: boole
   );
 }
 
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+};
+
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={faqSchema} />
       <section className="relative isolate overflow-hidden bg-[#0a0a0c] text-white">
         <div
           aria-hidden

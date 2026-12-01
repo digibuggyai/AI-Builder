@@ -4,6 +4,7 @@ import { CatalogLoader } from "@/components/CatalogLoader";
 import { ProWizard } from "@/components/pro/ProWizard";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/pro" },
   title: "Guided PC build (Pro)",
   description: "Build your PC one part at a time, with our recommended pick and the reason at every step. Prices in rupees, 3-year warranty.",
 };

@@ -4,7 +4,7 @@ import { CATEGORIES, type Build, type Issue } from "@pcb/shared";
 import { BuildStage } from "@/components/stage/BuildStage";
 import { MessageCircle } from "lucide-react";
 import { buildMessage, CATEGORY_META, formatINR } from "@/lib/parts";
-import { SITE, whatsappWith } from "@/lib/site";
+import { openWhatsApp, SITE } from "@/lib/site";
 import { copyText } from "@/lib/toast";
 
 type Props = {
@@ -26,7 +26,7 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
   const barColour = load == null ? "" : load >= 100 ? "bg-error" : load > 77 ? "bg-warn" : "bg-ok";
 
   const share = () => copyText(window.location.href);
-  const sendOnWhatsApp = () => window.open(whatsappWith(buildMessage(build, total, window.location.href)), "_blank", "noopener,noreferrer");
+  const sendOnWhatsApp = () => openWhatsApp(buildMessage(build, total, window.location.href));
 
   return (
     <aside id="summary" className="min-w-0 scroll-mt-24 space-y-4 lg:sticky lg:top-20 lg:self-start">

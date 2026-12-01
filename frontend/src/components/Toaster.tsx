@@ -26,18 +26,18 @@ export function Toaster() {
           <div
             key={t.id}
             role={t.kind === "error" ? "alert" : "status"}
-            className="toast-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-border bg-surface p-3.5 pr-2 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)]"
+            className="toast-in flex w-full max-w-sm items-start gap-3 rounded-2xl border border-border bg-surface/95 px-3.5 py-2.5 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)] backdrop-blur sm:pointer-events-auto sm:p-3.5 sm:pr-2"
           >
             <Icon className={`mt-0.5 size-5 shrink-0 ${tone}`} aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{t.title}</p>
-              {t.text && <p className="mt-0.5 text-sm text-muted">{t.text}</p>}
+              {t.text && <p className="mt-0.5 hidden text-sm text-muted sm:block">{t.text}</p>}
             </div>
             <button
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Dismiss"
-              className="grid size-7 shrink-0 place-items-center rounded-full text-dim hover:bg-surface-2 hover:text-foreground"
+              className="hidden size-7 shrink-0 place-items-center rounded-full text-dim hover:bg-surface-2 hover:text-foreground sm:grid"
             >
               <X className="size-4" aria-hidden />
             </button>

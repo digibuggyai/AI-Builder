@@ -1,3 +1,6 @@
+import Image from "next/image";
+import whitePc from "../../public/builds/white.jpg";
+
 const SIZE = 1200;
 
 const FANS = [
@@ -16,7 +19,7 @@ export function LivePc({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden className={className}>
       <div className="rgb-cycle relative aspect-square w-full">
-        <img src="/builds/white.jpg" alt="" width={SIZE} height={SIZE} className="absolute inset-0 h-full w-full" />
+        <Image src={whitePc} alt="" loading="eager" fetchPriority="high" sizes="(min-width: 1024px) 560px, (min-width: 640px) 62vw, 90vw" className="absolute inset-0 h-full w-full" />
         {FANS.map((f) => (
           <div
             key={`${f.x}-${f.y}`}

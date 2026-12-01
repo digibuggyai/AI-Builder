@@ -22,7 +22,7 @@ import { BuildStage } from "@/components/stage/BuildStage";
 import { UseCasePicker } from "@/components/UseCasePicker";
 import { requestRecommendation } from "@/lib/api";
 import { buildMessage, formatINR } from "@/lib/parts";
-import { whatsappWith } from "@/lib/site";
+import { openWhatsApp } from "@/lib/site";
 import { copyText } from "@/lib/toast";
 import { BUDGET_MAX, BUDGET_MIN, DEFAULT_BUDGET } from "@/lib/use-cases";
 
@@ -261,7 +261,7 @@ function BeginnerResult({
           </Link>
           <button
             type="button"
-            onClick={() => window.open(whatsappWith(buildMessage(build, total, window.location.href)), "_blank", "noopener,noreferrer")}
+            onClick={() => openWhatsApp(buildMessage(build, total, window.location.href))}
             className="inline-flex items-center justify-center gap-1.5 btn-secondary rounded-xl px-4 py-2.5 font-medium"
           >
             <MessageCircle className="size-4" aria-hidden /> Send on WhatsApp

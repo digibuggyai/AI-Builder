@@ -2,7 +2,7 @@ import type { Catalog } from "@pcb/shared";
 import Link from "next/link";
 import { connection } from "next/server";
 import { RetryButton } from "@/components/RetryButton";
-import { getCatalog } from "@/lib/api";
+import { getCatalog } from "@/lib/catalog";
 import { SITE } from "@/lib/site";
 
 export async function CatalogLoader({ children }: { children: (catalog: Catalog) => React.ReactNode }) {

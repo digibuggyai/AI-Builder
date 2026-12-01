@@ -1,13 +1,6 @@
-import type { Catalog, Issue, Selection, Suggestions, UseCaseId, Category } from "@pcb/shared";
+import type { Issue, Selection, Suggestions, UseCaseId, Category } from "@pcb/shared";
 
-const SERVER_API_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const BROWSER_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-
-export async function getCatalog(): Promise<Catalog> {
-  const res = await fetch(`${SERVER_API_URL}/parts`, { signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) throw new Error(`API answered ${res.status}`);
-  return res.json();
-}
 
 async function post<T>(path: string, body: unknown, timeoutMs = 15_000): Promise<T> {
   const res = await fetch(`${BROWSER_API_URL}${path}`, {
