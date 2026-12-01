@@ -109,9 +109,9 @@
   --color-warn-tint: var(--warn-tint);
   --color-error: var(--error);
   --color-error-tint: var(--error-tint);
-  --font-sans: var(--font-jakarta);
-  --font-mono: var(--font-jakarta);
-  --font-display: var(--font-sora);
+  --font-sans: var(--font-figtree);
+  --font-mono: var(--font-figtree);
+  --font-display: var(--font-archivo);
 }
 
 @utility btn-primary {
@@ -282,7 +282,7 @@
 .pc .outline[data-state] { fill: transparent; }
 .pc .line[data-state] { fill: none; stroke-dasharray: none; }
 .pc .cooler[data-state] { fill-opacity: 0.6; }
-.pc text { font-family: var(--font-jakarta); font-size: 9px; letter-spacing: 0.04em; fill: var(--muted); stroke: none; }
+.pc text { font-family: var(--font-figtree); font-size: 9px; letter-spacing: 0.04em; fill: var(--muted); stroke: none; }
 .pc text[data-state] { stroke: none; stroke-dasharray: none; }
 .pc text[data-state="empty"] { fill: var(--muted); }
 .pc text[data-state="ok"] { fill: var(--accent-text); }
@@ -341,7 +341,7 @@
 }
 
 .wordmark {
-  font-family: var(--font-sora);
+  font-family: var(--font-archivo);
   font-weight: 800;
   font-size: clamp(4rem, 15vw, 14rem);
   line-height: 1.05;
@@ -396,13 +396,47 @@ dialog.drawer::backdrop {
   background: rgb(0 0 0 / 0.5);
 }
 
+html {
+  overflow-x: clip;
+  scroll-padding-top: 6rem;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
+  overflow-x: clip;
   background: var(--background);
   color: var(--foreground);
+  line-height: 1.6;
 }
 
 h1, h2, h3, .font-display {
   text-wrap: balance;
+}
+
+.font-display {
+  font-stretch: 112%;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.toast-in {
+  animation: toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.menu-in {
+  animation: menu-in 180ms ease-out;
 }
 
 em {

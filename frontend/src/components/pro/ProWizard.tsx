@@ -17,7 +17,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { BudgetInput } from "@/components/BudgetInput";
 import { BuildList } from "@/components/BuildList";
-import { ModeSwitch } from "@/components/ModeSwitch";
 import { BuildStage } from "@/components/stage/BuildStage";
 import { UseCasePicker } from "@/components/UseCasePicker";
 import { requestSuggestions } from "@/lib/api";
@@ -67,22 +66,24 @@ export function ProWizard({ catalog }: { catalog: Catalog }) {
   const choose = (category: Category, slug: string) => setSelection((s) => ({ ...s, [category]: slug }));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-8 pb-20">
+    <div className="mx-auto max-w-7xl px-4 pt-6 pb-20 sm:pt-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <ModeSwitch />
+        <p className="text-sm font-semibold">
+          Pro <span className="font-normal text-muted">· Guided build</span>
+        </p>
         <p className="tabular-nums text-xs text-muted">
           Step {index + 1} of {STEPS.length}
         </p>
       </div>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[200px_minmax(0,1fr)_320px]">
-        <nav aria-label="Steps" className="lg:sticky lg:top-20 lg:self-start">
-          <ol className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[200px_minmax(0,1fr)_320px]">
+        <nav aria-label="Steps" className="-mx-4 min-w-0 px-4 lg:sticky lg:top-20 lg:mx-0 lg:self-start lg:px-0">
+          <ol className="flex snap-x gap-2 overflow-x-auto pb-2 [scrollbar-width:none] lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0">
             {STEPS.map((s, i) => {
               const done = s === "setup" ? index > 0 : s === "review" ? false : Boolean(selection[s]);
               const current = i === index;
               return (
-                <li key={s} className="shrink-0">
+                <li key={s} className="shrink-0 snap-start">
                   <button
                     type="button"
                     onClick={() => go(i)}
@@ -129,7 +130,7 @@ export function ProWizard({ catalog }: { catalog: Catalog }) {
           )}
         </section>
 
-        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:self-start">
           <BuildStage build={build} issues={issues} />
           <BudgetPanel budget={budget} spent={spent} useCase={useCase} selection={selection} catalog={catalog} onJump={(c) => go(STEPS.indexOf(c))} />
         </aside>
@@ -153,12 +154,12 @@ function SetupStep({
 }) {
   return (
     <>
-      <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">What are you <em>building for?</em></h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">What are you <em>building for?</em></h1>
       <p className="mt-2 text-muted">This sets the minimum specs and how the budget is split between parts.</p>
       <div className="mt-6">
         <UseCasePicker value={useCase} onChange={onUseCase} compact />
       </div>
-      <h2 className="mt-10 font-display text-2xl font-semibold tracking-tight">Budget for the PC</h2>
+      <h2 className="mt-10 font-display text-2xl font-bold tracking-tight">Budget for the PC</h2>
       <div className="mt-4 rounded-2xl glass glow border blobs card-hover p-6">
         <BudgetInput value={budget} onChange={onBudget} />
       </div>
@@ -201,7 +202,7 @@ function PartStepView({
 
   return (
     <>
-      <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Choose a <em>{meta.noun}.</em></h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Choose a <em>{meta.noun}.</em></h1>
       <p className="mt-2 text-muted">{meta.hint}</p>
       <p className="mt-3 tabular-nums text-sm text-muted">
         Suggested spend: <span className="text-foreground">about {formatINR(Math.round(target / 500) * 500)}</span>
@@ -404,7 +405,7 @@ function ReviewStep({
 
   return (
     <>
-      <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
         Your build: <span className="tabular-nums">{formatINR(spent)}</span>
       </h1>
       <p className={`mt-2 ${diff >= 0 ? "text-ok" : "text-error"}`}>

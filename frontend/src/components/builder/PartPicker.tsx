@@ -145,7 +145,7 @@ function PickerBody({
       <header className="border-b border-border px-4 pt-4 pb-3 sm:px-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 id="picker-title" className="font-display text-lg font-semibold tracking-tight">
+            <h2 id="picker-title" className="font-display text-lg font-bold tracking-tight">
               Choose a {meta.noun}
             </h2>
             <p className="mt-0.5 text-sm text-muted">

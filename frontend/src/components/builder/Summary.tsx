@@ -1,9 +1,11 @@
 "use client";
 
 import { CATEGORIES, type Build, type Issue } from "@pcb/shared";
-import { useState } from "react";
 import { BuildStage } from "@/components/stage/BuildStage";
-import { CATEGORY_META, formatINR } from "@/lib/parts";
+import { MessageCircle } from "lucide-react";
+import { buildMessage, CATEGORY_META, formatINR } from "@/lib/parts";
+import { SITE, whatsappWith } from "@/lib/site";
+import { copyText } from "@/lib/toast";
 
 type Props = {
   build: Build;
@@ -15,7 +17,6 @@ type Props = {
 };
 
 export function Summary({ build, issues, total, wattage, chosen, onReset }: Props) {
-  const [copied, setCopied] = useState(false);
   const errors = issues.filter((i) => i.level === "error");
   const warnings = issues.filter((i) => i.level === "warning");
   const notes = issues.filter((i) => i.level === "info");
@@ -24,16 +25,11 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
   const load = psu ? Math.round((wattage / psu.wattage) * 100) : null;
   const barColour = load == null ? "" : load >= 100 ? "bg-error" : load > 77 ? "bg-warn" : "bg-ok";
 
-  async function share() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  }
+  const share = () => copyText(window.location.href);
+  const sendOnWhatsApp = () => window.open(whatsappWith(buildMessage(build, total, window.location.href)), "_blank", "noopener,noreferrer");
 
   return (
-    <aside id="summary" className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+    <aside id="summary" className="min-w-0 scroll-mt-24 space-y-4 lg:sticky lg:top-20 lg:self-start">
       <BuildStage build={build} issues={issues} />
       <div className="rounded-lg glass glow border blobs card-hover">
         <h2 className="border-b border-border px-4 py-3 text-sm font-semibold">Summary</h2>
@@ -108,14 +104,22 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
           {wattage > 0 && <p className="mt-1.5 text-xs text-muted">Estimated draw with the CPU boosting and the GPU at full load.</p>}
         </section>
 
-        <div className="flex gap-2 border-t border-border p-3">
+        <div className="grid grid-cols-[1fr_auto] gap-2 border-t border-border p-3">
+          <button
+            type="button"
+            onClick={sendOnWhatsApp}
+            disabled={chosen === 0}
+            className="btn-primary col-span-2 inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold"
+          >
+            <MessageCircle className="size-4" aria-hidden /> Send this build on WhatsApp
+          </button>
           <button
             type="button"
             onClick={share}
             disabled={chosen === 0}
-            className="btn-primary flex-1 rounded-xl px-3 py-2 text-sm font-medium"
+            className="btn-secondary rounded-xl px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {copied ? "Link copied" : "Copy share link"}
+            Copy share link
           </button>
           <button
             type="button"
@@ -127,7 +131,9 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
           </button>
         </div>
       </div>
-      <p className="mt-2 px-1 text-xs text-muted">Prices change often. Check the store page before you pay.</p>
+      <p className="mt-2 px-1 text-xs leading-relaxed text-muted">
+        Final prices are confirmed at our {SITE.store} store. Assembly {formatINR(SITE.assemblyRupees)} · {SITE.warrantyYears}-year warranty.
+      </p>
     </aside>
   );
 }

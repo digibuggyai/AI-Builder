@@ -2,6 +2,7 @@
 
 import { AlertTriangle, ExternalLink, LogOut, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "@/lib/toast";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const TOKEN_KEY = "dgb-admin";
@@ -77,11 +78,17 @@ export function AdminPanel() {
 }
 
 async function call<T>(token: string, path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...init?.headers },
-    signal: AbortSignal.timeout(120_000),
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...init?.headers },
+      signal: AbortSignal.timeout(120_000),
+    });
+  } catch (err) {
+    const timedOut = err instanceof DOMException && err.name === "TimeoutError";
+    throw new Error(timedOut ? "The server took too long to answer. Try again." : "Can't reach the server. Check your internet or try again in a minute.");
+  }
   const data = await res.json().catch(() => null);
   if (res.status === 401) throw Object.assign(new Error("Wrong admin password"), { status: 401 });
   if (!res.ok) throw new Error(data?.error ?? `Server answered ${res.status}`);
@@ -102,6 +109,7 @@ function Login({ onLogin }: { onLogin: (t: string) => void }) {
       try {
         sessionStorage.setItem(TOKEN_KEY, value);
       } catch {}
+      toast.success("Signed in", "You can edit prices now.");
       onLogin(value);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in");
@@ -112,7 +120,7 @@ function Login({ onLogin }: { onLogin: (t: string) => void }) {
 
   return (
     <div className="mx-auto max-w-sm px-4 py-24">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Admin</h1>
+      <h1 className="font-display text-2xl font-bold tracking-tight">Admin</h1>
       <p className="mt-1 text-sm text-muted">Prices and stock from the parts sheet.</p>
       <form onSubmit={submit} className="mt-6 space-y-3">
         <input
@@ -173,9 +181,11 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
     setSyncing(true);
     setError("");
     try {
-      await call(token, "/admin/sync", { method: "POST" });
+      const result = await call<{ rows: number; priceChanges: number }>(token, "/admin/sync", { method: "POST" });
+      toast.success("Sheet synced", `${result.rows} SKUs read, ${result.priceChanges} price ${result.priceChanges === 1 ? "change" : "changes"}.`);
     } catch (err) {
       handle(err);
+      if ((err as { status?: number })?.status !== 401) toast.error("Sync failed", err instanceof Error ? err.message : undefined);
     }
     await Promise.all([loadSummary(), loadProducts()]);
     setSyncing(false);
@@ -185,6 +195,7 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
     await call(token, `/admin/products/${id}`, { method: "PATCH", body: JSON.stringify({ priceRupees }) });
     setProducts((list) => list?.map((p) => (p.id === id ? { ...p, overridePricePaise: priceRupees == null ? null : priceRupees * 100 } : p)) ?? null);
     void loadSummary();
+    toast.success(priceRupees == null ? "Back to the sheet price" : "Price saved", "Live on the site within a minute.");
   }
 
   const stats = new Map(summary?.categories.map((c) => [c.category, c]));
@@ -193,21 +204,21 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 pb-20">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+      <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Prices and stock</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight">Prices and stock</h1>
           <p className="mt-1 text-sm text-muted">
             Synced from the parts sheet every 30 minutes. Last sync {when(run?.finishedAt ?? run?.startedAt ?? null)}
             {run?.ok === false && <span className="text-error"> · failed: {run.error}</span>}
             {run?.ok && run.priceChanges != null && <span> · {run.priceChanges} price changes</span>}
           </p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={syncNow} disabled={syncing} className="btn-secondary inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <button onClick={syncNow} disabled={syncing} className="btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium">
             <RefreshCw className={`size-4 ${syncing ? "animate-spin" : ""}`} aria-hidden />
             {syncing ? "Syncing…" : "Sync now"}
           </button>
-          <button onClick={onLogout} className="btn-secondary inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium">
+          <button onClick={onLogout} className="btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium">
             <LogOut className="size-4" aria-hidden /> Sign out
           </button>
         </div>
@@ -226,7 +237,7 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
       )}
       {error && <p className="mt-4 rounded-lg bg-error-tint px-4 py-3 text-sm text-error">{error}</p>}
 
-      <nav aria-label="Categories" className="mt-6 flex gap-1 overflow-x-auto pb-1">
+      <nav aria-label="Categories" className="-mx-4 mt-6 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {CATEGORIES.map((c) => {
           const s = stats.get(c.id);
           const active = c.id === category;
@@ -248,19 +259,19 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
         })}
       </nav>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex overflow-x-auto rounded-lg border border-border bg-surface-2 p-0.5 sm:inline-flex">
           {FILTERS.map((f) => (
             <button
               key={f.id}
               onClick={() => setFilter(f.id)}
-              className={`rounded-md px-3 py-1.5 text-sm ${filter === f.id ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-foreground"}`}
+              className={`flex-1 shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap sm:flex-none ${filter === f.id ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-foreground"}`}
             >
               {f.label}
             </button>
           ))}
         </div>
-        <label className="relative min-w-60 flex-1">
+        <label className="relative flex-1 sm:min-w-60">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-dim" aria-hidden />
           <input
             value={q}
@@ -271,9 +282,9 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
         </label>
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-surface">
-        <table className="w-full min-w-[760px] text-sm">
-          <thead className="border-b border-border text-left text-xs text-dim">
+      <div className="mt-4 rounded-xl border border-border bg-surface md:overflow-x-auto">
+        <table className="block w-full text-sm md:table md:min-w-[760px]">
+          <thead className="hidden border-b border-border text-left text-xs text-dim md:table-header-group">
             <tr>
               <th className="px-4 py-3 font-medium">Product</th>
               <th className="px-4 py-3 font-medium">Stock</th>
@@ -282,18 +293,18 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
               <th className="px-4 py-3 text-right font-medium">On site</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody className="block divide-y divide-border md:table-row-group">
             {products === null &&
               Array.from({ length: 6 }, (_, i) => (
-                <tr key={i}>
-                  <td colSpan={5} className="px-4 py-4">
+                <tr key={i} className="block md:table-row">
+                  <td colSpan={5} className="block px-4 py-4 md:table-cell">
                     <div className="h-4 w-2/3 animate-pulse rounded bg-surface-2" />
                   </td>
                 </tr>
               ))}
             {products?.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-muted">
+              <tr className="block md:table-row">
+                <td colSpan={5} className="block px-4 py-10 text-center text-muted md:table-cell">
                   Nothing here.
                 </td>
               </tr>
@@ -314,20 +325,24 @@ function Row({ product: p, onSave }: { product: Product; onSave: (id: number, pr
   async function save() {
     const trimmed = value.replace(/[,\s₹]/g, "");
     const next = trimmed === "" ? null : Number(trimmed);
-    if (next !== null && (!Number.isInteger(next) || next <= 0)) return setState("error");
+    if (next !== null && (!Number.isInteger(next) || next <= 0)) {
+      toast.error("That price isn't valid", "Use whole rupees, like 24999. Leave it empty to use the sheet price.");
+      return setState("error");
+    }
     if (next === (p.overridePricePaise == null ? null : p.overridePricePaise / 100)) return;
     setState("saving");
     try {
       await onSave(p.id, next);
       setState("saved");
-    } catch {
+    } catch (err) {
       setState("error");
+      toast.error("Price not saved", err instanceof Error ? err.message : "Try again.");
     }
   }
 
   return (
-    <tr className={live == null ? "bg-error-tint/40" : undefined}>
-      <td className="max-w-[360px] px-4 py-3">
+    <tr className={`grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3.5 md:table-row md:p-0 ${live == null ? "bg-error-tint/40" : ""}`}>
+      <td className="col-span-2 md:max-w-[360px] md:px-4 md:py-3">
         <div className="flex items-start gap-1.5">
           <span className="font-medium">{p.name}</span>
           {p.url && (
@@ -338,15 +353,18 @@ function Row({ product: p, onSave }: { product: Product; onSave: (id: number, pr
         </div>
         <div className="mt-0.5 text-xs text-dim">{[p.group, p.skuId].filter(Boolean).join(" · ")}</div>
       </td>
-      <td className="px-4 py-3">
+      <td className="md:px-4 md:py-3">
         <span
           className={`rounded-full px-2 py-0.5 text-xs font-medium ${p.inStock ? "bg-ok-tint text-ok" : "bg-surface-2 text-muted"}`}
         >
           {p.inStock ? "In stock" : "Pre-book"}
         </span>
       </td>
-      <td className="px-4 py-3 text-right tabular-nums text-muted">{rupees(p.sheetPricePaise)}</td>
-      <td className="px-4 py-3">
+      <td className="text-right tabular-nums text-muted md:px-4 md:py-3">
+        <span className="mr-1 text-xs text-dim md:hidden">Sheet</span>
+        {rupees(p.sheetPricePaise)}
+      </td>
+      <td className="md:px-4 md:py-3">
         <div className="flex items-center gap-2">
           <span className="text-dim">₹</span>
           <input
@@ -367,7 +385,8 @@ function Row({ product: p, onSave }: { product: Product; onSave: (id: number, pr
           <span className="w-12 text-xs text-dim">{state === "saving" ? "Saving" : state === "saved" ? "Saved" : state === "error" ? "Invalid" : ""}</span>
         </div>
       </td>
-      <td className={`px-4 py-3 text-right font-semibold tabular-nums ${live == null ? "text-error" : ""}`}>
+      <td className={`self-center text-right font-semibold tabular-nums md:px-4 md:py-3 ${live == null ? "text-error" : ""}`}>
+        <span className="mr-1 text-xs font-normal text-dim md:hidden">On site</span>
         {live == null ? "No price" : rupees(live)}
       </td>
     </tr>

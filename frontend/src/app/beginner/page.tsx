@@ -4,8 +4,8 @@ import { BeginnerFlow } from "@/components/beginner/BeginnerFlow";
 import { CatalogLoader } from "@/components/CatalogLoader";
 
 export const metadata: Metadata = {
-  title: "Build it for me · Digibuggy PC Builder",
-  description: "Tell us what you'll use your PC for and your budget. Get a complete build where every part fits.",
+  title: "Build it for me (Beginner)",
+  description: "Tell us what you'll use your PC for and your budget from ₹1.1 lakh. Get a complete build where every part fits, ready to pick up at our Nehru Place store.",
 };
 
 export default function BeginnerPage() {

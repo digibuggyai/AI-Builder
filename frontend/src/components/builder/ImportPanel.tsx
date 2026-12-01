@@ -4,6 +4,7 @@ import type { Selection } from "@pcb/shared";
 import { FileText, ImageUp, Loader2, Upload, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { requestImport, type ImportResponse } from "@/lib/api";
+import { toast } from "@/lib/toast";
 
 type Tab = "text" | "image";
 type State =
@@ -41,6 +42,18 @@ export function ImportPanel({ onImport }: { onImport: (selection: Selection) => 
   const [preview, setPreview] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [state, setState] = useState<State>({ status: "idle" });
+
+  useEffect(() => {
+    const sync = () => {
+      if (window.location.hash === "#import") setOpen(true);
+    };
+    const frame = requestAnimationFrame(sync);
+    window.addEventListener("hashchange", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", sync);
+    };
+  }, []);
 
   useEffect(() => {
     if (!file) return;
@@ -87,17 +100,24 @@ export function ImportPanel({ onImport }: { onImport: (selection: Selection) => 
         tab === "text"
           ? await requestImport({ text })
           : await requestImport({ imageBase64: await toJpegBase64(file!), mediaType: "image/jpeg" });
-      if (result.matched > 0) onImport(result.selection);
+      if (result.matched > 0) {
+        onImport(result.selection);
+        toast.success(`${result.matched} part${result.matched === 1 ? "" : "s"} added`, "Check them below and fill in anything we missed.");
+      } else {
+        toast.error("No parts matched", "Try clearer part names, one per line.");
+      }
       setState({ status: "done", result });
     } catch (err) {
-      setState({ status: "error", message: err instanceof Error ? err.message : "Import failed. Try again." });
+      const message = err instanceof Error ? err.message : "Import failed. Try again.";
+      setState({ status: "error", message });
+      toast.error("Import failed", message);
     }
   }
 
   const canSubmit = state.status !== "busy" && (tab === "text" ? text.trim().length >= 3 : file != null);
 
   return (
-    <section className="rounded-xl glass glow border blobs card-hover">
+    <section id="import" className="scroll-mt-24 rounded-xl glass glow border blobs card-hover">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -118,7 +138,7 @@ export function ImportPanel({ onImport }: { onImport: (selection: Selection) => 
 
       {open && (
         <div className="step-in border-t border-border p-4">
-          <div role="tablist" aria-label="Import from" className="inline-flex rounded-lg bg-surface-2 p-1 text-sm">
+          <div role="tablist" aria-label="Import from" className="flex rounded-lg bg-surface-2 p-1 text-sm sm:inline-flex">
             {(
               [
                 ["text", "Paste text", FileText],
@@ -131,7 +151,7 @@ export function ImportPanel({ onImport }: { onImport: (selection: Selection) => 
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors ${
+                className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors sm:flex-none ${
                   tab === id ? "bg-surface shadow-sm" : "text-muted hover:text-foreground"
                 }`}
               >
@@ -202,7 +222,7 @@ export function ImportPanel({ onImport }: { onImport: (selection: Selection) => 
               type="button"
               onClick={submit}
               disabled={!canSubmit}
-              className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 font-medium"
+              className="btn-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-medium sm:w-auto"
             >
               {state.status === "busy" && <Loader2 className="size-4 animate-spin" aria-hidden />}
               {state.status === "busy" ? "Reading your list…" : "Import and fill"}

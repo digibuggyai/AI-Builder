@@ -12,7 +12,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORY_META, formatINR } from "@/lib/parts";
-import { ModeSwitch } from "@/components/ModeSwitch";
+import { toast } from "@/lib/toast";
 import { ImportPanel } from "./ImportPanel";
 import { PartPicker } from "./PartPicker";
 import { PartSlot } from "./PartSlot";
@@ -70,8 +70,15 @@ export function Builder({ catalog }: { catalog: Catalog }) {
   const errorCount = issues.filter((i) => i.level === "error").length;
 
   const choose = (category: Category, slug: string) => {
+    const part = (catalog[category] as PartBase[]).find((p) => p.slug === slug);
+    const replacing = Boolean(selection[category]);
     setSelection((s) => ({ ...s, [category]: slug }));
     setPicking(null);
+    if (part) toast.success(replacing ? `${CATEGORY_META[category].label} changed` : `${CATEGORY_META[category].label} added`, part.name);
+  };
+  const clearAll = () => {
+    setSelection({});
+    toast.info("Build cleared", "Start again by adding any part.");
   };
   const remove = (category: Category) =>
     setSelection((s) => {
@@ -81,13 +88,10 @@ export function Builder({ catalog }: { catalog: Catalog }) {
     });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 pb-28 lg:pb-16">
-      <div className="mb-6">
-        <ModeSwitch />
-      </div>
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:pt-8 lg:pb-16">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b border-border pb-5">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Your <em>build.</em></h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Your <em>build.</em></h1>
           <p className="mt-1 text-sm text-muted">Add parts in any order. Each one is checked against the rest.</p>
         </div>
         <p className="tabular-nums text-sm text-muted">
@@ -95,8 +99,8 @@ export function Builder({ catalog }: { catalog: Catalog }) {
         </p>
       </div>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-6">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-6">
           <ImportPanel onImport={(imported) => setSelection((s) => ({ ...s, ...imported }))} />
           {GROUPS.map((group) => (
             <section key={group.title} aria-label={group.title}>
@@ -124,11 +128,11 @@ export function Builder({ catalog }: { catalog: Catalog }) {
           total={total}
           wattage={wattage}
           chosen={chosen}
-          onReset={() => setSelection({})}
+          onReset={clearAll}
         />
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 py-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div>
             <p className="tabular-nums text-lg font-medium ">{formatINR(total)}</p>
@@ -140,7 +144,7 @@ export function Builder({ catalog }: { catalog: Catalog }) {
                   : "No problems found"}
             </p>
           </div>
-          <a href="#summary" className="btn-secondary rounded-xl px-3 py-1.5 text-sm font-medium">
+          <a href="#summary" className="btn-secondary rounded-xl px-4 py-2 text-sm font-medium">
             Summary
           </a>
         </div>

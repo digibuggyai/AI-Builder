@@ -71,3 +71,10 @@ export function specChips<C extends Category>(category: C, part: PartByCategory[
   const make = chipMakers[category] as (p: PartByCategory[C]) => string[];
   return make(part);
 }
+
+export function buildMessage(build: Partial<Record<Category, { name: string; priceRupees: number | null }>>, total: number, link: string) {
+  const lines = (Object.keys(CATEGORY_META) as Category[])
+    .filter((c) => build[c])
+    .map((c) => `${CATEGORY_META[c].short}: ${build[c]!.name} (${formatINR(build[c]!.priceRupees)})`);
+  return ["Hi Digibuggy, I'd like this PC:", "", ...lines, "", `Parts total: ${formatINR(total)}`, link].join("\n");
+}

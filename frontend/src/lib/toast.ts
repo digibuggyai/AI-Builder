@@ -1,0 +1,50 @@
+export type ToastKind = "success" | "error" | "info";
+export type Toast = { id: number; kind: ToastKind; title: string; text?: string };
+
+type Listener = (toasts: Toast[]) => void;
+
+let toasts: Toast[] = [];
+let nextId = 1;
+const listeners = new Set<Listener>();
+
+function emit() {
+  for (const l of listeners) l(toasts);
+}
+
+export function dismiss(id: number) {
+  toasts = toasts.filter((t) => t.id !== id);
+  emit();
+}
+
+function push(kind: ToastKind, title: string, text?: string) {
+  const id = nextId++;
+  toasts = [...toasts.slice(-2), { id, kind, title, text }];
+  emit();
+  setTimeout(() => dismiss(id), kind === "error" ? 6000 : 3500);
+  return id;
+}
+
+export const toast = {
+  success: (title: string, text?: string) => push("success", title, text),
+  error: (title: string, text?: string) => push("error", title, text),
+  info: (title: string, text?: string) => push("info", title, text),
+};
+
+export function subscribe(listener: Listener) {
+  listeners.add(listener);
+  listener(toasts);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export async function copyText(text: string, what = "Link") {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(`${what} copied`, "Paste it anywhere to share this build.");
+    return true;
+  } catch {
+    toast.error(`Couldn't copy the ${what.toLowerCase()}`, "Your browser blocked it. Copy the address from the address bar instead.");
+    return false;
+  }
+}

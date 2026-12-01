@@ -12,17 +12,18 @@ import {
   type Issue,
   type UseCaseId,
 } from "@pcb/shared";
-import { ArrowLeft, ArrowRight, Check, Link2, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Link2, MessageCircle, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BudgetInput } from "@/components/BudgetInput";
 import { BuildList } from "@/components/BuildList";
-import { ModeSwitch } from "@/components/ModeSwitch";
 import { BuildStage } from "@/components/stage/BuildStage";
 import { UseCasePicker } from "@/components/UseCasePicker";
 import { requestRecommendation } from "@/lib/api";
-import { formatINR } from "@/lib/parts";
+import { buildMessage, formatINR } from "@/lib/parts";
+import { whatsappWith } from "@/lib/site";
+import { copyText } from "@/lib/toast";
 import { BUDGET_MAX, BUDGET_MIN, DEFAULT_BUDGET } from "@/lib/use-cases";
 
 type Step = "use" | "budget" | "result";
@@ -55,7 +56,6 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
   const [budget, setBudget] = useState(clamp(budgetFromUrl || (fromUrl ? DEFAULT_BUDGET[fromUrl] : 125_000)));
   const [step, setStep] = useState<Step>(fromUrl && budgetFromUrl ? "result" : "use");
   const [result, setResult] = useState<Result>({ status: "idle" });
-  const [copied, setCopied] = useState(false);
   const started = useRef(false);
 
   async function run(use: UseCaseId, rupees: number) {
@@ -87,20 +87,16 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
     window.history.replaceState(null, "", window.location.pathname);
   }
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  }
+  const copyLink = () => copyText(window.location.href);
 
   const stepNumber = step === "use" ? 1 : step === "budget" ? 2 : 3;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 pb-20">
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-20 sm:pt-8">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <ModeSwitch />
+        <p className="text-sm font-semibold">
+          Beginner <span className="font-normal text-muted">· Build it for me</span>
+        </p>
         <ol className="flex items-center gap-2 tabular-nums text-xs text-muted" aria-label="Progress">
           {["Use", "Budget", "Your PC"].map((name, i) => (
             <li key={name} className="flex items-center gap-2">
@@ -119,8 +115,8 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
       </div>
 
       {step === "use" && (
-        <section key="use" className="step-in mx-auto mt-10 max-w-6xl">
-          <h1 className="font-display text-4xl font-semibold tracking-tight">What will you mostly <em>use it for?</em></h1>
+        <section key="use" className="step-in mx-auto mt-8 max-w-6xl sm:mt-10">
+          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">What will you mostly <em>use it for?</em></h1>
           <p className="mt-2 text-muted">Pick the closest one. It decides which parts matter most.</p>
           <div className="mt-8">
             <UseCasePicker
@@ -136,12 +132,12 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
       )}
 
       {step === "budget" && useCase && (
-        <section key="budget" className="step-in mx-auto mt-10 max-w-2xl">
-          <h1 className="font-display text-4xl font-semibold tracking-tight">How much do you <em>want to spend?</em></h1>
+        <section key="budget" className="step-in mx-auto mt-8 max-w-2xl sm:mt-10">
+          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">How much do you <em>want to spend?</em></h1>
           <p className="mt-2 text-muted">
             For a {USE_CASES[useCase].label.toLowerCase()} PC. Just the PC: monitor, keyboard and mouse aren&apos;t included.
           </p>
-          <div className="mt-10 rounded-2xl glass glow border blobs card-hover p-6 sm:p-8">
+          <div className="mt-8 rounded-2xl glass glow border blobs card-hover p-5 sm:mt-10 sm:p-8">
             <BudgetInput value={budget} onChange={setBudget} />
           </div>
           <div className="mt-8 flex items-center justify-between">
@@ -158,7 +154,7 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
       {step === "result" && useCase && (
         <section key="result" className="step-in mt-8">
           {result.status === "loading" || result.status === "idle" ? (
-            <div className="grid gap-8 lg:grid-cols-[1fr_320px]" aria-busy="true">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]" aria-busy="true">
               <div>
                 <p className="text-muted">
                   Picking parts for a {formatINR(budget)} {USE_CASES[useCase].label.toLowerCase()} PC…
@@ -177,7 +173,7 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
             </div>
           ) : result.status === "error" ? (
             <div className="mx-auto max-w-lg rounded-2xl glass glow border blobs card-hover p-8 text-center">
-              <h1 className="font-display text-2xl font-semibold">We couldn&apos;t reach the parts server</h1>
+              <h1 className="font-display text-2xl font-bold">We couldn&apos;t reach the parts server</h1>
               <p className="mt-2 text-muted">{result.message}</p>
               <button type="button" onClick={() => run(useCase, budget)} className="btn-primary mt-6 rounded-xl px-4 py-2 font-medium">
                 Try again
@@ -185,7 +181,7 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
             </div>
           ) : result.status === "none" ? (
             <div className="mx-auto max-w-lg rounded-2xl glass glow border blobs card-hover p-8">
-              <h1 className="font-display text-2xl font-semibold">{formatINR(budget)} isn&apos;t quite enough</h1>
+              <h1 className="font-display text-2xl font-bold">{formatINR(budget)} isn&apos;t quite enough</h1>
               <p className="mt-2 text-muted">{result.reason}</p>
               <div className="mt-6 flex flex-wrap gap-3">
                 {result.cheapest != null && (
@@ -213,7 +209,6 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
               total={result.total}
               budget={budget}
               useCase={useCase}
-              copied={copied}
               onCopy={copyLink}
               onRestart={restart}
               onChangeBudget={() => setStep("budget")}
@@ -231,7 +226,6 @@ function BeginnerResult({
   total,
   budget,
   useCase,
-  copied,
   onCopy,
   onRestart,
   onChangeBudget,
@@ -241,7 +235,6 @@ function BeginnerResult({
   total: number;
   budget: number;
   useCase: UseCaseId;
-  copied: boolean;
   onCopy: () => void;
   onRestart: () => void;
   onChangeBudget: () => void;
@@ -257,24 +250,31 @@ function BeginnerResult({
           <p className="tabular-nums text-sm text-muted">
             {USE_CASES[useCase].label} · budget {formatINR(budget)}
           </p>
-          <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-5xl">
             Your PC comes to <span className="tabular-nums">{formatINR(total)}</span>
           </h1>
           <p className="mt-2 text-ok">{formatINR(budget - total)} under budget</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={advancedHref} className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-medium">
+        <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+          <Link href={advancedHref} className="btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-medium">
             Customize in Advanced <ArrowRight className="size-4" aria-hidden />
           </Link>
-          <button type="button" onClick={onCopy} className="inline-flex items-center gap-1.5 btn-secondary rounded-xl px-4 py-2.5 font-medium">
-            <Link2 className="size-4" aria-hidden /> {copied ? "Copied" : "Copy link"}
+          <button
+            type="button"
+            onClick={() => window.open(whatsappWith(buildMessage(build, total, window.location.href)), "_blank", "noopener,noreferrer")}
+            className="inline-flex items-center justify-center gap-1.5 btn-secondary rounded-xl px-4 py-2.5 font-medium"
+          >
+            <MessageCircle className="size-4" aria-hidden /> Send on WhatsApp
+          </button>
+          <button type="button" onClick={onCopy} className="inline-flex items-center justify-center gap-1.5 btn-secondary rounded-xl px-4 py-2.5 font-medium">
+            <Link2 className="size-4" aria-hidden /> Copy link
           </button>
         </div>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_360px]">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <BuildList build={build} issues={issues} notes={notesFor(build, useCase)} />
-        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:self-start">
           <BuildStage build={build} issues={issues} />
           <div className="rounded-2xl glass glow border blobs card-hover p-4 text-sm">
             <p className={errors.length > 0 ? "text-error" : "text-ok"}>

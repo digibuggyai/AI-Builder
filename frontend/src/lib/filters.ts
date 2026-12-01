@@ -23,7 +23,6 @@ function bucket(n: number | null, edges: [number, string][], last: string): stri
   return last;
 }
 
-const size = (gb: number) => (gb >= 1000 ? `${gb / 1000} TB` : `${gb} GB`);
 const platformOf = (socket: string) => (socket.startsWith("AM") ? "AMD" : "Intel");
 
 const availability: Facet = {
