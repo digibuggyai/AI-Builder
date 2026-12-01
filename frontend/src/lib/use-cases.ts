@@ -27,18 +27,18 @@ export const USE_CASE_ICONS: Record<UseCaseId, LucideIcon> = {
 };
 
 export const DEFAULT_BUDGET: Record<UseCaseId, number> = {
-  esports: 70_000,
-  "gaming-1080p": 100_000,
+  esports: 110_000,
+  "gaming-1080p": 125_000,
   "gaming-1440p": 160_000,
   "gaming-4k": 280_000,
   streaming: 150_000,
   "video-editing": 140_000,
   "3d-design": 170_000,
   "ai-ml": 230_000,
-  coding: 80_000,
-  office: 50_000,
+  coding: 110_000,
+  office: 110_000,
 };
 
-export const BUDGET_PRESETS = [50_000, 75_000, 100_000, 150_000, 200_000, 300_000];
-export const BUDGET_MIN = 30_000;
+export const BUDGET_PRESETS = [110_000, 150_000, 200_000, 250_000, 300_000, 400_000];
+export const BUDGET_MIN = 110_000;
 export const BUDGET_MAX = 400_000;

@@ -11,7 +11,7 @@ const recommendBody = z.object({ useCase, budgetRupees: budget });
 recommendRoutes.post("/recommend", async (c) => {
   const parsed = recommendBody.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {
-    return c.json({ error: 'Send JSON like { "useCase": "gaming-1080p", "budgetRupees": 100000 }' }, 400);
+    return c.json({ error: 'Send JSON like { "useCase": "gaming-1080p", "budgetRupees": 150000 }' }, 400);
   }
 
   const result = recommendBuild(await getCatalog(), parsed.data.useCase, parsed.data.budgetRupees);

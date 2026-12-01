@@ -52,7 +52,7 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
   const budgetFromUrl = Number(params.get("budget"));
 
   const [useCase, setUseCase] = useState<UseCaseId | null>(fromUrl);
-  const [budget, setBudget] = useState(clamp(budgetFromUrl || (fromUrl ? DEFAULT_BUDGET[fromUrl] : 100_000)));
+  const [budget, setBudget] = useState(clamp(budgetFromUrl || (fromUrl ? DEFAULT_BUDGET[fromUrl] : 125_000)));
   const [step, setStep] = useState<Step>(fromUrl && budgetFromUrl ? "result" : "use");
   const [result, setResult] = useState<Result>({ status: "idle" });
   const [copied, setCopied] = useState(false);
