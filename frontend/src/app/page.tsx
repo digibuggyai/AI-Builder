@@ -1,8 +1,12 @@
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gamepad2 } from "lucide-react";
 import Image from "next/image";
+import { cacheLife } from "next/cache";
 import Link from "next/link";
+import { Suspense } from "react";
 import { JsonLd } from "@/components/JsonLd";
 import { LivePc } from "@/components/LivePc";
+import { PcAnatomy, type PartStats } from "@/components/PcAnatomy";
+import { getCatalog } from "@/lib/catalog";
 import { formatINR } from "@/lib/parts";
 import { SITE } from "@/lib/site";
 import whitePc from "../../public/builds/white.jpg";
@@ -82,6 +86,25 @@ function Eyebrow({ children, light }: { children: React.ReactNode; light?: boole
   return (
     <p className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${light ? "text-white/60" : "text-muted"}`}>{children}</p>
   );
+}
+
+async function AnatomyWithStats() {
+  "use cache";
+  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+  let stats: PartStats | null = null;
+  try {
+    const catalog = await getCatalog();
+    const parts = ["cpu", "motherboard", "ram", "gpu", "storage", "psu", "cooler", "case"] as const;
+    stats = Object.fromEntries(
+      parts.map((p) => {
+        const list = catalog[p] as { inStock: boolean; brand: string }[];
+        return [p, { total: list.length, inStock: list.filter((x) => x.inStock).length, brands: new Set(list.map((x) => x.brand)).size }];
+      }),
+    ) as PartStats;
+  } catch {
+    stats = null;
+  }
+  return <PcAnatomy stats={stats} />;
 }
 
 const faqSchema = {
@@ -195,6 +218,10 @@ export default function HomePage() {
           </ol>
         </div>
       </section>
+
+      <Suspense fallback={<PcAnatomy stats={null} />}>
+        <AnatomyWithStats />
+      </Suspense>
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:pb-24">
         <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">

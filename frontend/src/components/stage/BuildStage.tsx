@@ -4,33 +4,17 @@ import { CATEGORIES, estimateWattage, type Build, type Category, type Issue } fr
 import { useEffect, useRef, useState } from "react";
 import { diagramStates } from "@/components/PcDiagram";
 import { CATEGORY_META, formatINR } from "@/lib/parts";
+import { clipFor, WHITE_PC, type PcPart, type Region } from "@/lib/pc-photo";
 import { PartArt } from "./PartArt";
 
-type Region = { left: number; top: number; width: number; height: number };
-type Photo = { src: string; alt: string; regions: Record<Exclude<Category, "monitor">, Region> };
+type Photo = { src: string; alt: string; regions: Record<PcPart, Region> };
 
-const PHOTOS: Record<"white", Photo> = {
-  white: {
-    src: "/builds/white.jpg",
-    alt: "A white Digibuggy build with lit fans",
-    regions: {
-      case: { left: 19, top: 19, width: 66, height: 76 },
-      motherboard: { left: 33, top: 26, width: 29, height: 30 },
-      cpu: { left: 40, top: 40, width: 8, height: 10 },
-      cooler: { left: 38, top: 37, width: 12, height: 15 },
-      ram: { left: 46, top: 36, width: 6, height: 17 },
-      gpu: { left: 25, top: 55, width: 37, height: 13 },
-      storage: { left: 35, top: 67, width: 20, height: 4 },
-      psu: { left: 22, top: 70, width: 38, height: 10 },
-    },
-  },
-};
+const PHOTOS: Record<"white", Photo> = { white: WHITE_PC };
 
 const ORDER = ["motherboard", "psu", "storage", "cpu", "ram", "cooler", "gpu"] as const;
 const CORE = ["cpu", "motherboard", "ram", "gpu", "storage", "psu", "cooler", "case"] as const;
 
-const clip = (r: Region) =>
-  `inset(${r.top}% ${100 - r.left - r.width}% ${100 - r.top - r.height}% ${r.left}% round 10px)`;
+const clip = clipFor;
 
 type Tone = "ok" | "warn" | "bad";
 const TONE: Record<Tone, string> = {
