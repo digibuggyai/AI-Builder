@@ -115,14 +115,6 @@ export function SiteHeader() {
               <WhatsAppIcon className="size-[22px] lg:size-[18px]" />
               <span className="hidden text-sm font-semibold lg:inline">WhatsApp</span>
             </a>
-            <Link
-              href="/beginner"
-              className={`hidden h-10 items-center rounded-full px-4 text-sm font-semibold sm:inline-flex transition-colors ${
-                overHero ? "bg-white text-[#111] hover:bg-white/90" : "bg-foreground text-background hover:opacity-90"
-              }`}
-            >
-              Start building
-            </Link>
             <button
               type="button"
               onClick={() => setOpenAt(open ? null : pathname)}
