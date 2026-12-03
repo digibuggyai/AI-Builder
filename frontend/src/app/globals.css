@@ -456,3 +456,36 @@ em {
     transition: none !important;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  html[data-theme] {
+    color-scheme: light;
+    --background: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f4f4f2;
+    --border: #dddbd4;
+    --border-strong: #c9c6bc;
+    --foreground: #111111;
+    --muted: #555555;
+    --dim: #777777;
+    --ok: #1f7a46;
+    --warn: #b45309;
+    --error: #c2362f;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .no-print,
+  body > header,
+  body > footer {
+    display: none !important;
+  }
+  .break-inside-avoid {
+    break-inside: avoid;
+  }
+}

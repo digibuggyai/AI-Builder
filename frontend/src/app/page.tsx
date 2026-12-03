@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gamepad2, MessageCircle } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gamepad2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
@@ -6,6 +6,7 @@ import { LivePc } from "@/components/LivePc";
 import { formatINR } from "@/lib/parts";
 import { SITE } from "@/lib/site";
 import whitePc from "../../public/builds/white.jpg";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 const checks = [
   { title: "Socket and memory", text: "CPU, motherboard and RAM have to agree: AM4, AM5 or LGA1700, DDR4 or DDR5." },
@@ -271,7 +272,7 @@ export default function HomePage() {
             className="group mt-8 max-w-xs rounded-3xl bg-[linear-gradient(150deg,#ffc95c,#f59a2a_55%,#ec6e1f)] p-5 text-[#1f1203] transition-transform hover:-translate-y-1 lg:mt-auto"
           >
             <span className="grid size-9 place-items-center rounded-full bg-[#1f1203] text-white">
-              <MessageCircle className="size-4" aria-hidden />
+              <WhatsAppIcon className="size-4" />
             </span>
             <span className="mt-4 block font-display text-lg font-bold">Talk to Digibuggy</span>
             <span className="mt-1 block text-sm">Ask about a build, a part or a quote.</span>

@@ -1,4 +1,5 @@
 import type { Category, PartByCategory } from "@pcb/shared";
+import { SITE } from "./site";
 
 export const CATEGORY_META: Record<
   Category,
@@ -72,9 +73,42 @@ export function specChips<C extends Category>(category: C, part: PartByCategory[
   return make(part);
 }
 
-export function buildMessage(build: Partial<Record<Category, { name: string; priceRupees: number | null }>>, total: number, link: string) {
+type Priced = Partial<Record<Category, { name: string; slug: string; priceRupees: number | null }>>;
+
+export function priceSummary(build: Priced, partsTotal: number) {
+  const parts = Object.values(build).filter(Boolean);
+  const unpriced = parts.filter((p) => p!.priceRupees == null).length;
+  const assembly = parts.length > 0 ? SITE.assemblyRupees : 0;
+  return { assembly, unpriced, grand: partsTotal + assembly };
+}
+
+export function buildQuery(build: Priced) {
+  const params = new URLSearchParams();
+  for (const c of Object.keys(CATEGORY_META) as Category[]) {
+    const part = build[c];
+    if (part) params.set(c, part.slug);
+  }
+  return params.toString();
+}
+
+export const quotePath = (build: Priced) => `/quote?${buildQuery(build)}&print=1`;
+
+export function buildMessage(build: Priced, total: number, origin: string = SITE.url) {
   const lines = (Object.keys(CATEGORY_META) as Category[])
     .filter((c) => build[c])
-    .map((c) => `${CATEGORY_META[c].short}: ${build[c]!.name} (${formatINR(build[c]!.priceRupees)})`);
-  return ["Hi Digibuggy, I'd like this PC:", "", ...lines, "", `Parts total: ${formatINR(total)}`, link].join("\n");
+    .map((c) => `• ${CATEGORY_META[c].short}: ${build[c]!.name} (${formatINR(build[c]!.priceRupees)})`);
+  const { assembly, unpriced, grand } = priceSummary(build, total);
+  const query = buildQuery(build);
+  return [
+    "Hi Digibuggy, I'd like a quote for this PC:",
+    "",
+    ...lines,
+    "",
+    `Parts: ${formatINR(total)}`,
+    `Assembly and testing: ${formatINR(assembly)}`,
+    `*Total: ${formatINR(grand)}*${unpriced ? ` + ${unpriced} part${unpriced === 1 ? "" : "s"} to price` : ""}`,
+    "",
+    `Quote (PDF): ${origin}/quote?${query}`,
+    `Edit build: ${origin}/advanced?${query}`,
+  ].join("\n");
 }

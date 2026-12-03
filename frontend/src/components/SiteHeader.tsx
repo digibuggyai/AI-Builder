@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRight, Clock, Menu, MessageCircle, Phone, X } from "lucide-react";
+import { ArrowRight, Clock, Menu, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SITE } from "@/lib/site";
 import { ThemeToggle } from "./ThemeToggle";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 const NAV = [
   { href: "/beginner", label: "Beginner", hint: "Tell us your use and budget" },
@@ -51,7 +52,7 @@ export function SiteHeader() {
 
   return (
     <>
-      {open && <div aria-hidden onClick={close} className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[2px] md:hidden" />}
+      {open && <div aria-hidden onClick={close} className="no-print fixed inset-0 z-30 bg-black/40 backdrop-blur-[2px] md:hidden" />}
       <header
         className={`fixed inset-x-0 top-3 z-40 px-3 transition-transform duration-300 ease-out ${
           hidden && !open ? "-translate-y-[150%]" : "translate-y-0"
@@ -67,15 +68,15 @@ export function SiteHeader() {
         >
           <Link href="/" onClick={close} aria-label="Digibuggy PC Builder, home" className="flex shrink-0 items-center gap-3">
             {overHero ? (
-              <img src="/brand/digibuggy-logo-white.png" alt="Digibuggy" width={720} height={80} className="h-4 w-auto" />
+              <img src="/brand/digibuggy-logo-white.png" alt="Digibuggy" width={720} height={80} className="h-[18px] w-auto sm:h-5" />
             ) : (
               <>
-                <img src="/brand/digibuggy-logo-white.png" alt="Digibuggy" width={720} height={80} className="h-4 w-auto light:hidden" />
-                <img src="/brand/digibuggy-logo-dark.png" alt="Digibuggy" width={720} height={80} className="hidden h-4 w-auto light:block" />
+                <img src="/brand/digibuggy-logo-white.png" alt="Digibuggy" width={720} height={80} className="h-[18px] w-auto light:hidden sm:h-5" />
+                <img src="/brand/digibuggy-logo-dark.png" alt="Digibuggy" width={720} height={80} className="hidden h-[18px] w-auto light:block sm:h-5" />
               </>
             )}
             <span
-              className={`hidden border-l pl-3 font-display text-sm tracking-wide lg:inline ${
+              className={`hidden border-l pl-3 font-display text-sm font-bold tracking-wide sm:inline ${
                 overHero ? "border-white/25 text-white/70" : "border-border-strong text-muted"
               }`}
             >
@@ -83,7 +84,7 @@ export function SiteHeader() {
             </span>
           </Link>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             {NAV.map((item) => {
               const active = pathname.startsWith(item.href);
               return (
@@ -109,15 +110,14 @@ export function SiteHeader() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat with Digibuggy on WhatsApp"
-              className={`grid size-10 place-items-center rounded-full transition-colors ${
-                overHero ? "text-white hover:bg-white/10" : "text-[#1f9d55] hover:bg-surface-2"
-              }`}
+              className="inline-flex size-10 items-center justify-center gap-2 rounded-full bg-[#25D366] text-white shadow-[0_6px_18px_-8px_rgb(37_211_102/0.7)] transition-[background-color,transform] hover:bg-[#1fbe5b] active:scale-95 lg:w-auto lg:px-4"
             >
-              <MessageCircle className="size-5" aria-hidden />
+              <WhatsAppIcon className="size-[22px] lg:size-[18px]" />
+              <span className="hidden text-sm font-semibold lg:inline">WhatsApp</span>
             </a>
             <Link
               href="/beginner"
-              className={`ml-1 hidden rounded-full px-4 py-2 text-sm font-semibold transition-colors sm:block ${
+              className={`hidden h-10 items-center rounded-full px-4 text-sm font-semibold sm:inline-flex transition-colors ${
                 overHero ? "bg-white text-[#111] hover:bg-white/90" : "bg-foreground text-background hover:opacity-90"
               }`}
             >
@@ -173,9 +173,9 @@ export function SiteHeader() {
                 href={SITE.whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#1fbe5b]"
               >
-                <MessageCircle className="size-4" aria-hidden /> WhatsApp
+                <WhatsAppIcon className="size-4" /> WhatsApp
               </a>
               <a href={SITE.phone.href} className="btn-secondary inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold">
                 <Phone className="size-4" aria-hidden /> Call us
@@ -191,7 +191,7 @@ export function SiteHeader() {
           </div>
         )}
       </header>
-      {!onLanding && <div aria-hidden className="h-20" />}
+      {!onLanding && <div aria-hidden className="no-print h-20" />}
     </>
   );
 }

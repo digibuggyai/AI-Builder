@@ -12,7 +12,7 @@ import {
   type Issue,
   type UseCaseId,
 } from "@pcb/shared";
-import { ArrowLeft, ArrowRight, Check, Link2, MessageCircle, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Link2, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -21,10 +21,11 @@ import { BuildList } from "@/components/BuildList";
 import { BuildStage } from "@/components/stage/BuildStage";
 import { UseCasePicker } from "@/components/UseCasePicker";
 import { requestRecommendation } from "@/lib/api";
-import { buildMessage, formatINR } from "@/lib/parts";
-import { openWhatsApp } from "@/lib/site";
+import { buildMessage, formatINR, priceSummary, quotePath } from "@/lib/parts";
+import { openWhatsApp, SITE } from "@/lib/site";
 import { copyText } from "@/lib/toast";
 import { BUDGET_MAX, BUDGET_MIN, DEFAULT_BUDGET } from "@/lib/use-cases";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 type Step = "use" | "budget" | "result";
 
@@ -254,6 +255,9 @@ function BeginnerResult({
             Your PC comes to <span className="tabular-nums">{formatINR(total)}</span>
           </h1>
           <p className="mt-2 text-ok">{formatINR(budget - total)} under budget</p>
+          <p className="mt-1 text-sm text-muted">
+            + {formatINR(priceSummary(build, total).assembly)} assembly and testing · {SITE.warrantyYears}-year warranty
+          </p>
         </div>
         <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           <Link href={advancedHref} className="btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-medium">
@@ -261,11 +265,19 @@ function BeginnerResult({
           </Link>
           <button
             type="button"
-            onClick={() => openWhatsApp(buildMessage(build, total, window.location.href))}
+            onClick={() => openWhatsApp(buildMessage(build, total, window.location.origin))}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] px-4 py-2.5 font-semibold text-white transition-colors hover:bg-[#1fbe5b]"
+          >
+            <WhatsAppIcon className="size-4" /> Send quote on WhatsApp
+          </button>
+          <a
+            href={quotePath(build)}
+            target="_blank"
+            rel="noopener"
             className="inline-flex items-center justify-center gap-1.5 btn-secondary rounded-xl px-4 py-2.5 font-medium"
           >
-            <MessageCircle className="size-4" aria-hidden /> Send on WhatsApp
-          </button>
+            <Download className="size-4" aria-hidden /> Download PDF
+          </a>
           <button type="button" onClick={onCopy} className="inline-flex items-center justify-center gap-1.5 btn-secondary rounded-xl px-4 py-2.5 font-medium">
             <Link2 className="size-4" aria-hidden /> Copy link
           </button>

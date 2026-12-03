@@ -11,7 +11,7 @@ import {
 } from "@pcb/shared";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { CATEGORY_META, formatINR } from "@/lib/parts";
+import { CATEGORY_META, formatINR, priceSummary } from "@/lib/parts";
 import { toast } from "@/lib/toast";
 import { ImportPanel } from "./ImportPanel";
 import { PartPicker } from "./PartPicker";
@@ -135,7 +135,7 @@ export function Builder({ catalog }: { catalog: Catalog }) {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div>
-            <p className="tabular-nums text-lg font-medium ">{formatINR(total)}</p>
+            <p className="tabular-nums text-lg font-semibold">{formatINR(priceSummary(build, total).grand)}</p>
             <p className={`text-xs ${errorCount > 0 ? "text-error" : "text-muted"}`}>
               {chosen === 0
                 ? "No parts yet"

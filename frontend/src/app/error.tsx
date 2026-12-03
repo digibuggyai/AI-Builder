@@ -1,9 +1,10 @@
 "use client";
 
-import { MessageCircle, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { SITE } from "@/lib/site";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
@@ -27,7 +28,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
           rel="noopener noreferrer"
           className="btn-secondary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold"
         >
-          <MessageCircle className="size-4" aria-hidden /> WhatsApp us
+          <WhatsAppIcon className="size-4" /> WhatsApp us
         </a>
       </div>
       <Link href="/" className="mt-6 inline-block text-sm text-muted hover:text-foreground">

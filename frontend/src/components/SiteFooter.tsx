@@ -1,7 +1,8 @@
-import { Clock, Mail, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
+import { Clock, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { FooterWordmark } from "./FooterWordmark";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -82,7 +83,7 @@ export function SiteFooter() {
                 </li>
                 <li>
                   <a href={SITE.whatsapp} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-2 ${linkClass}`}>
-                    <MessageCircle className="size-4 text-dim" aria-hidden /> WhatsApp us
+                    <WhatsAppIcon className="size-4 text-[#1fa855]" /> WhatsApp us
                   </a>
                 </li>
                 {SITE.email && (

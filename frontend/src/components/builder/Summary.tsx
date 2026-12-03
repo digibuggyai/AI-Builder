@@ -1,11 +1,12 @@
 "use client";
 
 import { CATEGORIES, type Build, type Issue } from "@pcb/shared";
+import { Download, Link2 } from "lucide-react";
 import { BuildStage } from "@/components/stage/BuildStage";
-import { MessageCircle } from "lucide-react";
-import { buildMessage, CATEGORY_META, formatINR } from "@/lib/parts";
+import { buildMessage, CATEGORY_META, formatINR, priceSummary, quotePath } from "@/lib/parts";
 import { openWhatsApp, SITE } from "@/lib/site";
 import { copyText } from "@/lib/toast";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 type Props = {
   build: Build;
@@ -25,8 +26,10 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
   const load = psu ? Math.round((wattage / psu.wattage) * 100) : null;
   const barColour = load == null ? "" : load >= 100 ? "bg-error" : load > 77 ? "bg-warn" : "bg-ok";
 
+  const price = priceSummary(build, total);
   const share = () => copyText(window.location.href);
-  const sendOnWhatsApp = () => openWhatsApp(buildMessage(build, total, window.location.href));
+  const quoteHref = quotePath(build);
+  const sendOnWhatsApp = () => openWhatsApp(buildMessage(build, total, window.location.origin));
 
   return (
     <aside id="summary" className="min-w-0 scroll-mt-24 space-y-4 lg:sticky lg:top-20 lg:self-start">
@@ -47,10 +50,21 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
               ))}
             </ul>
           )}
+          {chosen > 0 && (
+            <div className="mt-1.5 flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-muted">Assembly and testing</span>
+              <span className="tabular-nums">{formatINR(price.assembly)}</span>
+            </div>
+          )}
           <div className="mt-3 flex items-baseline justify-between border-t border-border pt-3">
             <span className="text-sm font-medium">Total</span>
-            <span className="tabular-nums text-xl font-medium ">{formatINR(total)}</span>
+            <span className="tabular-nums text-xl font-semibold">{formatINR(price.grand)}</span>
           </div>
+          {price.unpriced > 0 && (
+            <p className="mt-1.5 text-xs text-warn">
+              + {price.unpriced} part{price.unpriced === 1 ? "" : "s"} priced when you message us
+            </p>
+          )}
         </div>
 
         <section className="border-t border-border px-4 py-3" aria-live="polite">
@@ -104,30 +118,44 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
           {wattage > 0 && <p className="mt-1.5 text-xs text-muted">Estimated draw with the CPU boosting and the GPU at full load.</p>}
         </section>
 
-        <div className="grid grid-cols-[1fr_auto] gap-2 border-t border-border p-3">
+        <div className="grid grid-cols-2 gap-2 border-t border-border p-3">
           <button
             type="button"
             onClick={sendOnWhatsApp}
             disabled={chosen === 0}
-            className="btn-primary col-span-2 inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold"
+            className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1fbe5b] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <MessageCircle className="size-4" aria-hidden /> Send this build on WhatsApp
+            <WhatsAppIcon className="size-4" /> Send quote on WhatsApp
           </button>
           <button
             type="button"
             onClick={share}
             disabled={chosen === 0}
-            className="btn-secondary rounded-xl px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Copy share link
+            <Link2 className="size-4" aria-hidden /> Copy link
           </button>
+          {chosen === 0 ? (
+            <span className="btn-secondary inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium opacity-50">
+              <Download className="size-4" aria-hidden /> Download PDF
+            </span>
+          ) : (
+            <a
+              href={quoteHref}
+              target="_blank"
+              rel="noopener"
+              className="btn-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium"
+            >
+              <Download className="size-4" aria-hidden /> Download PDF
+            </a>
+          )}
           <button
             type="button"
             onClick={onReset}
             disabled={chosen === 0}
-            className="btn-secondary rounded-xl px-3 py-2 text-sm font-medium hover:border-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            className="col-span-2 rounded-xl px-3 py-1.5 text-sm text-muted transition-colors hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Clear
+            Clear build
           </button>
         </div>
       </div>

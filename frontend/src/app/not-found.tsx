@@ -1,7 +1,8 @@
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE } from "@/lib/site";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -42,7 +43,7 @@ export default function NotFound() {
           rel="noopener noreferrer"
           className="btn-secondary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold"
         >
-          <MessageCircle className="size-4" aria-hidden /> Ask us on WhatsApp
+          <WhatsAppIcon className="size-4" /> Ask us on WhatsApp
         </a>
       </div>
 

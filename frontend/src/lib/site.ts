@@ -1,6 +1,6 @@
 export const SITE = {
   name: "Digibuggy PC Builder",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://ai-builder-one-vert.vercel.app",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://ai-pc-builder.digibuggy.com",
   description:
     "Plan your PC online and pick it up from our Nehru Place store. Every part is checked for socket, memory, power and case fit, with prices in rupees and a 3-year warranty.",
   phone: { display: "+91 93114 47394", href: "tel:+919311447394" },
