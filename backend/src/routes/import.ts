@@ -1,14 +1,12 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { CATEGORIES, type Catalog, type Category, type Selection } from "@pcb/shared";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import { chatJson, hasOpenAIKey, OpenAIError, type ChatMessage } from "../ai/openai";
 import { getCatalog } from "../context";
 
 export const importRoutes = new Hono();
 
-const MODEL = "claude-opus-5-5";
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
 
 const importBody = z.union([
@@ -36,11 +34,34 @@ Rules:
 - "line" is the part exactly as written in the input.
 - confidence: "high" = clearly the same model, "medium" = very likely, "low" = a guess.`;
 
+const answerJsonSchema = {
+  name: "build_list_matches",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["items"],
+    properties: {
+      items: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["line", "category", "slug", "confidence"],
+          properties: {
+            line: { type: "string" },
+            category: { type: ["string", "null"], enum: [...CATEGORIES, null] },
+            slug: { type: ["string", "null"] },
+            confidence: { type: "string", enum: ["high", "medium", "low"] },
+          },
+        },
+      },
+    },
+  },
+};
+
 function catalogText(catalog: Catalog): string {
   return CATEGORIES.map((c) => `## ${c}\n${catalog[c].map((p) => `${p.slug} | ${p.name}`).join("\n")}`).join("\n\n");
 }
-
-let client: Anthropic | null = null;
 
 importRoutes.post(
   "/import",
@@ -49,44 +70,46 @@ importRoutes.post(
     onError: (c) => c.json({ error: "That file is too big. Use an image under 5 MB." }, 413),
   }),
   async (c) => {
-    if (!process.env.ANTHROPIC_API_KEY) return c.json({ error: "Import isn't set up on this server yet." }, 503);
+    if (!hasOpenAIKey()) return c.json({ error: "Import isn't set up on this server yet." }, 503);
 
     const parsed = importBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Send a parts list as text, or an image of one." }, 400);
 
     const catalog = await getCatalog();
-    client ??= new Anthropic();
 
-    const content: Anthropic.Beta.BetaContentBlockParam[] =
+    const userMessage: ChatMessage =
       "text" in parsed.data
-        ? [{ type: "text", text: `<build_list>\n${parsed.data.text}\n</build_list>` }]
-        : [
-            { type: "image", source: { type: "base64", media_type: parsed.data.mediaType, data: parsed.data.imageBase64 } },
-            { type: "text", text: "This image shows a PC build list. Read every part in it." },
-          ];
+        ? { role: "user", content: `<build_list>
+${parsed.data.text}
+</build_list>` }
+        : {
+            role: "user",
+            content: [
+              { type: "text", text: "This image shows a PC build list. Read every part in it." },
+              { type: "image_url", image_url: { url: `data:${parsed.data.mediaType};base64,${parsed.data.imageBase64}` } },
+            ],
+          };
 
-    let response: Anthropic.Beta.BetaMessage;
+    let raw: unknown;
     try {
-      response = await client.beta.messages.create({
-        model: MODEL,
-        max_tokens: 4000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        output_config: { effort: "low", format: zodOutputFormat(answerSchema) },
-        system: [{ type: "text", text: `${SYSTEM}\n\n<catalogue>\n${catalogText(catalog)}\n</catalogue>`, cache_control: { type: "ephemeral" } }],
-        messages: [{ role: "user", content }],
-      });
+      raw = await chatJson(
+        [{ role: "developer", content: `${SYSTEM}
+
+<catalogue>
+${catalogText(catalog)}
+</catalogue>` }, userMessage],
+        answerJsonSchema,
+      );
     } catch (err) {
-      if (err instanceof Anthropic.RateLimitError) return c.json({ error: "Too many imports right now. Try again in a minute." }, 429);
-      if (err instanceof Anthropic.BadRequestError) return c.json({ error: "We couldn't read that. Try a clearer image or paste the text." }, 400);
+      const status = err instanceof OpenAIError ? err.status : 0;
+      if (status === 429) return c.json({ error: "Too many imports right now. Try again in a minute." }, 429);
+      if (status === 400 || status === 422) return c.json({ error: "We couldn't read that. Try a clearer image or paste the text." }, 422);
       console.error("Import failed:", err);
       return c.json({ error: "Import failed. Try again." }, 502);
     }
 
-    if (response.stop_reason === "refusal") return c.json({ error: "We couldn't read that input." }, 422);
-    const answer = response.content.find((b) => b.type === "text");
-    const result = answer?.type === "text" ? answerSchema.safeParse(JSON.parse(answer.text)) : null;
-    if (!result?.success) return c.json({ error: "We couldn't read that input." }, 422);
+    const result = answerSchema.safeParse(raw);
+    if (!result.success) return c.json({ error: "We couldn't read that input." }, 422);
 
     const selection: Selection = {};
     const unmatched: string[] = [];

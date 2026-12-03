@@ -12,12 +12,10 @@
     "db:studio": "drizzle-kit studio",
     "db:check": "node scripts/check-connection.mjs",
     "db:seed": "tsx scripts/seed.ts",
-    "specs:extract": "tsx scripts/extract-specs.ts",
     "prices:sync": "tsx scripts/sync-prices.ts",
     "sheet:sync": "tsx scripts/sync-sheet.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.10.0",
     "@hono/node-server": "^2.1.8",
     "@pcb/shared": "workspace:*",
     "csv-parse": "^7.0.3",
