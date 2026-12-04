@@ -1,10 +1,11 @@
 "use client";
 
-import { FileText } from "lucide-react";
+import { ArrowRight, FileText } from "lucide-react";
+import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
-import { lakhLabel, PREBUILDS, prebuildImage, prebuildMessage, prebuildPdf } from "@/lib/prebuilds";
+import { lakhLabel, pageForRange, PREBUILDS, prebuildImage, prebuildMessage, prebuildPdf } from "@/lib/prebuilds";
 import { whatsappWith } from "@/lib/site";
 
 export function ReadyBuilds() {
@@ -51,14 +52,19 @@ export function ReadyBuilds() {
         <p className="text-muted">
           <span className="font-semibold text-foreground">{range.name}</span> · {range.use}
         </p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <Link href={`/builds/${pageForRange(range.slug)?.path ?? ""}`} className="inline-flex items-center gap-1.5 font-semibold hover:underline">
+          All {range.name.toLowerCase()} builds <ArrowRight className="size-4" aria-hidden />
+        </Link>
         <a
           href={prebuildPdf(range.slug)}
           target="_blank"
           rel="noopener"
           className="inline-flex items-center gap-1.5 font-semibold text-accent-text hover:underline"
         >
-          <FileText className="size-4" aria-hidden /> Full brochure (PDF)
+          <FileText className="size-4" aria-hidden /> Brochure (PDF)
         </a>
+        </div>
       </div>
 
       <div role="tabpanel" className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

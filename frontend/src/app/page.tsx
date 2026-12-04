@@ -49,6 +49,14 @@ const modes = [
 
 const faqs = [
   {
+    q: "What is the Digibuggy AI PC Builder?",
+    a: "A free online PC builder for India by Digibuggy, a computer store in Nehru Place, New Delhi. Tell it your use and budget and it suggests a complete build, or pick every part yourself. It checks every part for compatibility and shows live prices in rupees.",
+  },
+  {
+    q: "How does the AI pick parts for my PC?",
+    a: "It starts from what you'll use the PC for, such as gaming, video editing, 3D or AI work, and your budget. Then it chooses parts that are in stock, fit together and balance each other, so the graphics card isn't held back by the processor or the power supply.",
+  },
+  {
     q: "Which mode should I pick?",
     a: "Beginner if it's your first PC or you just want a build that works. Pro if you know the basics and want help choosing each part. Advanced if you already know what you want.",
   },
@@ -127,13 +135,19 @@ export default function HomePage() {
           <LivePc className="pc-fade absolute top-1/2 right-[-20%] -z-10 w-[90%] -translate-y-1/2 opacity-35 sm:right-[-6%] sm:w-[62%] lg:right-0 lg:w-[min(48%,560px)] lg:opacity-100" />
             <div className="flex flex-col justify-between gap-16 self-stretch">
               <div>
-                <h1 className="max-w-xl font-display text-[clamp(38px,5.2vw,68px)] leading-[1.02] font-bold tracking-[-0.04em]">
-                  Build a PC that
-                  <br />
-                  <span className="text-white/50">works the first time.</span>
+                <h1 className="max-w-xl">
+                  <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-white/80 ring-1 ring-white/15">
+                    <span className="size-1.5 rounded-full bg-accent" aria-hidden />
+                    Digibuggy AI PC Builder
+                  </span>
+                  <span className="block font-display text-[clamp(38px,5.2vw,68px)] leading-[1.02] font-bold tracking-[-0.04em]">
+                    Build a PC that
+                    <br />
+                    <span className="text-white/50">works the first time.</span>
+                  </span>
                 </h1>
                 <p className="mt-5 max-w-md text-white/70">
-                  Pick your parts, or tell us what you need. Every part is checked against the rest as you go.
+                  The AI PC builder for India. Tell it what you need, or pick every part yourself. Each part is checked against the rest, with live prices in rupees.
                 </p>
                 <div className="mt-8 inline-flex items-center gap-3 rounded-full bg-white/10 p-1 pl-5 ring-1 ring-white/15 backdrop-blur">
                   <span className="text-sm text-white/75">3 ways to build</span>

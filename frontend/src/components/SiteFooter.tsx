@@ -14,6 +14,10 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { label: "Pro", href: "/pro" },
       { label: "Advanced", href: "/advanced" },
       { label: "Import a build list", href: "/advanced#import" },
+      { label: "Gaming PC builds", href: "/builds/gaming-pc" },
+      { label: "Editing PC builds", href: "/builds/video-editing-pc" },
+      { label: "AI / ML PC builds", href: "/builds/ai-ml-pc" },
+      { label: "All PC builds", href: "/builds" },
     ],
   },
   {
@@ -39,7 +43,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 pt-12 sm:pt-14">
         <div className="grid gap-10 lg:grid-cols-[1.1fr_2fr] lg:gap-12">
           <div>
-            <Link href="/" aria-label="Digibuggy PC Builder, home" className="inline-flex items-center gap-3">
+            <Link href="/" aria-label="Digibuggy AI PC Builder, home" className="inline-flex items-center gap-3">
               <img src="/brand/digibuggy-logo-white.png" alt="Digibuggy" width={720} height={80} className="h-5 w-auto light:hidden" />
               <img src="/brand/digibuggy-logo-dark.png" alt="Digibuggy" width={720} height={80} className="hidden h-5 w-auto light:block" />
               <span className="border-l border-border-strong pl-3 font-display text-sm font-bold text-muted">PC Builder</span>

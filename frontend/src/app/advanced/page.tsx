@@ -6,8 +6,8 @@ import { CatalogLoader } from "@/components/CatalogLoader";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/advanced" },
-  title: "Pick every part (Advanced)",
-  description: "Choose every part yourself, filter by brand, socket and price, or import a quote. Socket, memory, power and case fit are checked as you go.",
+  title: "Custom PC Builder & Compatibility Checker",
+  description: "Build a custom PC online in India. Choose every part yourself, filter by brand, socket and price, or import a quote. Socket, memory, power and case fit are checked as you go.",
 };
 
 export default function AdvancedPage() {
