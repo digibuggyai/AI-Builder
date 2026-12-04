@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { JsonLd } from "@/components/JsonLd";
 import { LivePc } from "@/components/LivePc";
 import { PcAnatomy, type PartStats } from "@/components/PcAnatomy";
+import { ReadyBuilds } from "@/components/ReadyBuilds";
 import { getCatalog } from "@/lib/catalog";
 import { formatINR } from "@/lib/parts";
 import { SITE } from "@/lib/site";
@@ -222,6 +223,8 @@ export default function HomePage() {
       <Suspense fallback={<PcAnatomy stats={null} />}>
         <AnatomyWithStats />
       </Suspense>
+
+      <ReadyBuilds />
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:pb-24">
         <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
