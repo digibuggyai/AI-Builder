@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../context";
 import { sheetProducts, syncRuns } from "../db";
+import { refreshLivePrices } from "../prices/live";
 import { syncSheet } from "../sheet/sync";
 
 export const adminRoutes = new Hono();
@@ -106,4 +107,9 @@ adminRoutes.patch("/admin/products/:id", async (c) => {
 adminRoutes.post("/admin/sync", async (c) => {
   const result = await syncSheet(db, "admin");
   return c.json(result, result.ok ? 200 : 502);
+});
+
+adminRoutes.post("/admin/prices", async (c) => {
+  const result = await refreshLivePrices(db);
+  return c.json(result);
 });

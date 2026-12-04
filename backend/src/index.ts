@@ -9,6 +9,7 @@ import { buildRoutes } from "./routes/builds";
 import { importRoutes } from "./routes/import";
 import { partsRoutes } from "./routes/parts";
 import { recommendRoutes } from "./routes/recommend";
+import { startPriceSchedule } from "./prices/live";
 import { startSheetSchedule } from "./sheet/sync";
 
 const app = new Hono();
@@ -28,4 +29,5 @@ const port = Number(process.env.PORT ?? 4000);
 serve({ fetch: app.fetch, port }, () => {
   console.log(`API running on http://localhost:${port}`);
   if (process.env.SHEET_SYNC !== "off") startSheetSchedule(db);
+  if (process.env.PRICE_CHECK !== "off") startPriceSchedule(db);
 });

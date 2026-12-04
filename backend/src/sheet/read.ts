@@ -20,7 +20,9 @@ export type SheetProduct = {
   name: string;
   details: string | null;
   skuId: string | null;
+  mpn: string | null;
   url: string | null;
+  backupUrl: string | null;
   pricePaise: number | null;
   inStock: boolean;
   color: string | null;
@@ -201,7 +203,9 @@ function readStandard(ws: ExcelJS.Worksheet, tab: string, category: ProductCateg
       name,
       details: null,
       skuId: sku || unique || null,
+      mpn: unique || sku || null,
       url: link,
+      backupUrl: url(row.getCell(5)),
       pricePaise: paise(row.getCell(7)),
       inStock: shade.shade === "green" || shade.shade === "blue",
       color: shade.argb,
@@ -244,7 +248,9 @@ function readMonitors(ws: ExcelJS.Worksheet, tab: string): SheetProduct[] {
       name: `${brand} ${model}`.trim(),
       details: text(row.getCell(2)).replace(/\s+/g, " ") || null,
       skuId: model,
+      mpn: null,
       url: null,
+      backupUrl: null,
       pricePaise: paise(row.getCell(6)),
       inStock: true,
       color: shade.argb,
@@ -273,7 +279,9 @@ function readCabinets(ws: ExcelJS.Worksheet, tab: string): SheetProduct[] {
       name,
       details: null,
       skuId: unique || null,
+      mpn: null,
       url: link,
+      backupUrl: null,
       pricePaise: null,
       inStock: shade.shade === "green" || shade.shade === "blue",
       color: shade.argb,

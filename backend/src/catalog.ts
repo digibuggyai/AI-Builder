@@ -19,7 +19,7 @@ const columns = {
   name: sheetProducts.name,
   details: sheetProducts.details,
   skuId: sheetProducts.skuId,
-  pricePaise: sql<number | null>`coalesce(${sheetProducts.overridePricePaise}, ${sheetProducts.sheetPricePaise})`,
+  pricePaise: sql<number | null>`coalesce(${sheetProducts.overridePricePaise}, case when ${sheetProducts.liveCheckedAt} is null then ${sheetProducts.sheetPricePaise} else ${sheetProducts.livePricePaise} end)`,
   inStock: sheetProducts.inStock,
 };
 
