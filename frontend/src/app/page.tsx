@@ -182,10 +182,6 @@ export default function HomePage() {
             <div className="flex flex-col justify-between gap-16 self-stretch">
               <div>
                 <h1 className="max-w-xl">
-                  <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-white/80 ring-1 ring-white/15">
-                    <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-                    Digibuggy AI PC Builder
-                  </span>
                   <span className="block font-display text-[clamp(38px,5.2vw,68px)] leading-[1.02] font-bold tracking-[-0.04em]">
                     Build a PC that
                     <br />
