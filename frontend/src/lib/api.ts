@@ -30,6 +30,20 @@ export function requestImport(body: { text: string } | { imageBase64: string; me
   return post<ImportResponse>("/import", body, 60_000);
 }
 
-export function requestSuggestions(category: Category, useCase: UseCaseId, budgetRupees: number, build: Selection) {
-  return post<Suggestions>("/suggestions", { category, useCase, budgetRupees, build });
+export type Platform = "Intel" | "AMD";
+
+export function requestSuggestions(category: Category, useCase: UseCaseId, budgetRupees: number, build: Selection, cpuBrand?: Platform | null) {
+  return post<Suggestions>("/suggestions", { category, useCase, budgetRupees, build, cpuBrand: cpuBrand ?? undefined });
+}
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+export type ChatBuild = {
+  label: string;
+  parts: { category: Category; slug: string; name: string; priceRupees: number | null; inStock: boolean }[];
+  partsTotalRupees: number;
+};
+export type ChatResponse = { reply: string; builds: ChatBuild[]; choices: string[] };
+
+export function sendChat(messages: ChatTurn[]) {
+  return post<ChatResponse>("/chat", { messages }, 60_000);
 }

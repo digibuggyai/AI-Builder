@@ -21,11 +21,11 @@ import { BuildList } from "@/components/BuildList";
 import { BuildStage } from "@/components/stage/BuildStage";
 import { UseCasePicker } from "@/components/UseCasePicker";
 import { requestRecommendation } from "@/lib/api";
-import { buildMessage, formatINR, priceSummary, quotePath } from "@/lib/parts";
-import { openWhatsApp, SITE } from "@/lib/site";
+import { formatINR, priceSummary, quotePath } from "@/lib/parts";
+import { SITE } from "@/lib/site";
 import { copyText } from "@/lib/toast";
 import { BUDGET_MAX, BUDGET_MIN, DEFAULT_BUDGET } from "@/lib/use-cases";
-import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { BuildDecision } from "@/components/BuildDecision";
 
 type Step = "use" | "budget" | "result";
 
@@ -259,29 +259,19 @@ function BeginnerResult({
             + {formatINR(priceSummary(build, total).assembly)} assembly and testing · {SITE.warrantyYears}-year warranty
           </p>
         </div>
-        <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          <Link href={advancedHref} className="btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-medium">
-            Customize in Advanced <ArrowRight className="size-4" aria-hidden />
-          </Link>
-          <button
-            type="button"
-            onClick={() => openWhatsApp(buildMessage(build, total, window.location.origin))}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] px-4 py-2.5 font-semibold text-white transition-colors hover:bg-[#1fbe5b]"
-          >
-            <WhatsAppIcon className="size-4" /> Send quote on WhatsApp
-          </button>
-          <a
-            href={quotePath(build)}
-            target="_blank"
-            rel="noopener"
-            className="inline-flex items-center justify-center gap-1.5 btn-secondary rounded-xl px-4 py-2.5 font-medium"
-          >
-            <Download className="size-4" aria-hidden /> Download PDF
-          </a>
-          <button type="button" onClick={onCopy} className="inline-flex items-center justify-center gap-1.5 btn-secondary rounded-xl px-4 py-2.5 font-medium">
-            <Link2 className="size-4" aria-hidden /> Copy link
-          </button>
-        </div>
+      </div>
+
+      <BuildDecision build={build} partsTotal={total} className="mt-6" />
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <Link href={advancedHref} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-foreground">
+          Customize in Advanced <ArrowRight className="size-4" aria-hidden />
+        </Link>
+        <a href={quotePath(build)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-foreground">
+          <Download className="size-4" aria-hidden /> Download PDF
+        </a>
+        <button type="button" onClick={onCopy} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-foreground">
+          <Link2 className="size-4" aria-hidden /> Copy link
+        </button>
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">

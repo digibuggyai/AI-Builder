@@ -73,7 +73,7 @@ export function specChips<C extends Category>(category: C, part: PartByCategory[
   return make(part);
 }
 
-type Priced = Partial<Record<Category, { name: string; slug: string; priceRupees: number | null }>>;
+export type Priced = Partial<Record<Category, { name: string; slug: string; priceRupees: number | null }>>;
 
 export function priceSummary(build: Priced, partsTotal: number) {
   const parts = Object.values(build).filter(Boolean);
@@ -93,14 +93,14 @@ export function buildQuery(build: Priced) {
 
 export const quotePath = (build: Priced) => `/quote?${buildQuery(build)}&print=1`;
 
-export function buildMessage(build: Priced, total: number, origin: string = SITE.url) {
+export function buildMessage(build: Priced, total: number, origin: string = SITE.url, intro = "Hi Digibuggy, I'd like a quote for this PC:") {
   const lines = (Object.keys(CATEGORY_META) as Category[])
     .filter((c) => build[c])
     .map((c) => `• ${CATEGORY_META[c].short}: ${build[c]!.name} (${formatINR(build[c]!.priceRupees)})`);
   const { assembly, unpriced, grand } = priceSummary(build, total);
   const query = buildQuery(build);
   return [
-    "Hi Digibuggy, I'd like a quote for this PC:",
+    intro,
     "",
     ...lines,
     "",

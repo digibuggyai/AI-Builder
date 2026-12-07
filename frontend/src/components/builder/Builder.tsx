@@ -9,18 +9,22 @@ import {
   type Category,
   type PartBase,
 } from "@pcb/shared";
+import { Cpu as CpuIcon, Tag, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORY_META, formatINR, priceSummary } from "@/lib/parts";
 import { toast } from "@/lib/toast";
 import { ImportPanel } from "./ImportPanel";
-import { PartPicker } from "./PartPicker";
+import { Alternatives } from "@/components/Alternatives";
+import { cpuAlternatives, gpuAlternatives } from "@/lib/upgrades";
+import { PartPicker, presetBrand, presetPlatform } from "./PartPicker";
 import { PartSlot } from "./PartSlot";
 import { Summary } from "./Summary";
 
 type Selection = Partial<Record<Category, string>>;
 
 const REQUIRED = CATEGORIES.filter((c) => CATEGORY_META[c].required);
+const FILL_ORDER: Category[] = ["cpu", "motherboard", "ram", "gpu", "storage", "psu", "cooler", "case"];
 
 const GROUPS: { title: string; categories: Category[] }[] = [
   { title: "Core", categories: ["cpu", "motherboard", "ram", "gpu"] },
@@ -41,6 +45,17 @@ export function Builder({ catalog }: { catalog: Catalog }) {
     return start;
   });
   const [picking, setPicking] = useState<Category | null>(null);
+  const [platform, setPlatform] = useState<"Intel" | "AMD" | null>(null);
+  const [brand, setBrand] = useState<string | null>(() => {
+    const wanted = searchParams.get("brand");
+    if (!wanted) return null;
+    if (/^(intel|amd)$/i.test(wanted)) {
+      presetPlatform(/^intel$/i.test(wanted) ? "Intel" : "AMD");
+      return /^intel$/i.test(wanted) ? "Intel" : "AMD";
+    }
+    const found = presetBrand(catalog, wanted);
+    return found.length ? ((catalog[found[0]!] as PartBase[]).find((p) => p.brand.toLowerCase() === wanted.toLowerCase())?.brand ?? wanted) : null;
+  });
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -48,8 +63,10 @@ export function Builder({ catalog }: { catalog: Catalog }) {
       const slug = selection[c];
       if (slug) params.set(c, slug);
     }
-    const query = params.toString();
-    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+    const keep = new URLSearchParams(window.location.search).get("brand");
+    if (keep) params.set("brand", keep);
+    const full = params.toString();
+    window.history.replaceState(null, "", full ? `?${full}` : window.location.pathname);
   }, [selection]);
 
   const build = useMemo(() => {
@@ -72,10 +89,24 @@ export function Builder({ catalog }: { catalog: Catalog }) {
   const choose = (category: Category, slug: string) => {
     const part = (catalog[category] as PartBase[]).find((p) => p.slug === slug);
     const replacing = Boolean(selection[category]);
-    setSelection((s) => ({ ...s, [category]: slug }));
-    setPicking(null);
-    if (part) toast.success(replacing ? `${CATEGORY_META[category].label} changed` : `${CATEGORY_META[category].label} added`, part.name);
+    const next = { ...selection, [category]: slug };
+    setSelection(next);
+    const following = replacing ? undefined : FILL_ORDER.slice(FILL_ORDER.indexOf(category) + 1).find((c) => !next[c]);
+    setPicking(following ?? null);
+    if (part) {
+      toast.success(
+        replacing ? `${CATEGORY_META[category].label} changed` : `${CATEGORY_META[category].label} added`,
+        following ? `Next: choose a ${CATEGORY_META[following].noun}` : part.name,
+      );
+    }
   };
+  const startWith = (p: "Intel" | "AMD") => {
+    setPlatform(p);
+    presetPlatform(p);
+    setPicking("cpu");
+  };
+  const cpuAlts = build.cpu ? cpuAlternatives(catalog, build, build.cpu, Boolean(build.gpu)) : null;
+  const gpuAlts = build.gpu ? gpuAlternatives(catalog, build, build.gpu) : null;
   const clearAll = () => {
     setSelection({});
     toast.info("Build cleared", "Start again by adding any part.");
@@ -101,6 +132,56 @@ export function Builder({ catalog }: { catalog: Catalog }) {
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-6">
+          {brand && (
+            <p className="flex items-center gap-2 rounded-xl bg-accent-tint px-3.5 py-2.5 text-sm">
+              <Tag className="size-4 shrink-0 text-accent-text" aria-hidden />
+              <span className="min-w-0 flex-1">
+                Showing <strong>{brand}</strong> parts first. You can change the filters in any list.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setBrand(null);
+                  window.history.replaceState(null, "", window.location.pathname + window.location.search.replace(/[?&]brand=[^&]*/, "").replace(/^&/, "?"));
+                }}
+                aria-label="Stop showing this brand first"
+                className="grid size-7 place-items-center rounded-full hover:bg-surface"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </p>
+          )}
+          {chosen === 0 && (
+            <section aria-labelledby="start-title" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+              <h2 id="start-title" className="font-display text-lg font-bold">How do you want to start?</h2>
+              <p className="mt-0.5 text-sm text-muted">Pick a platform. We&apos;ll open the processors, then move you to each next part.</p>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    ["Intel", "Intel build", "Core and Core Ultra processors"],
+                    ["AMD", "AMD build", "Ryzen processors on AM5 and AM4"],
+                  ] as const
+                ).map(([id, title, text]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => startWith(id)}
+                    className={`flex items-center gap-3 rounded-xl border-2 p-3.5 text-left transition-colors ${
+                      platform === id ? "border-accent bg-accent-tint" : "border-border hover:border-border-strong"
+                    }`}
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-2">
+                      <CpuIcon className="size-[18px]" aria-hidden />
+                    </span>
+                    <span>
+                      <span className="block font-display font-bold">{title}</span>
+                      <span className="block text-xs text-muted">{text}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           <ImportPanel onImport={(imported) => setSelection((s) => ({ ...s, ...imported }))} />
           {GROUPS.map((group) => (
             <section key={group.title} aria-label={group.title}>
@@ -118,6 +199,22 @@ export function Builder({ catalog }: { catalog: Catalog }) {
                   />
                 ))}
               </ul>
+              {group.title === "Core" && (cpuAlts?.upgrade || cpuAlts?.downgrade || gpuAlts?.upgrade || gpuAlts?.downgrade) && (
+                <div className="mt-3 space-y-3">
+                  {cpuAlts && (cpuAlts.upgrade || cpuAlts.downgrade) && (
+                    <div>
+                      <h3 className="mb-1.5 text-xs font-medium text-muted">Other processors that fit</h3>
+                      <Alternatives alternatives={cpuAlts} noun="processor" onChoose={(slug) => choose("cpu", slug)} />
+                    </div>
+                  )}
+                  {gpuAlts && (gpuAlts.upgrade || gpuAlts.downgrade) && (
+                    <div>
+                      <h3 className="mb-1.5 text-xs font-medium text-muted">Other graphics cards that fit</h3>
+                      <Alternatives alternatives={gpuAlts} noun="graphics card" onChoose={(slug) => choose("gpu", slug)} />
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           ))}
         </div>

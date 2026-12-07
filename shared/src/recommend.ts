@@ -20,7 +20,10 @@ export function totalRupees(build: Build): number {
 
 export function meetsNeeds(category: Category, part: AnyPart, useCase: UseCase): boolean {
   if (category === "cpu") return (part as Cpu).cores >= useCase.minCores;
-  if (category === "gpu") return (part as Gpu).vramGb >= useCase.minVramGb;
+  if (category === "gpu") {
+    const gpu = part as Gpu;
+    return gpu.vramGb >= useCase.minVramGb && (!useCase.gpuMakers || useCase.gpuMakers.includes(gpu.chipMaker));
+  }
   if (category === "ram") return (part as Ram).capacityGb >= useCase.minRamGb;
   if (category === "storage") {
     const drive = part as Storage;

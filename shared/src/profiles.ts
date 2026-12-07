@@ -23,6 +23,7 @@ export type UseCase = {
   description: string;
   gaming: boolean;
   needsGpu: boolean;
+  gpuMakers?: ("NVIDIA" | "AMD" | "Intel")[];
   minVramGb: number;
   minRamGb: number;
   minCores: number;
@@ -133,6 +134,7 @@ export const USE_CASES: Record<UseCaseId, UseCase> = {
     description: "Running local AI models and training on the GPU",
     gaming: false,
     needsGpu: true,
+    gpuMakers: ["NVIDIA"],
     minVramGb: 16,
     minRamGb: 32,
     minCores: 8,

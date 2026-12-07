@@ -11,6 +11,10 @@ export const SITE = {
   hours: "Mon–Sat, 11 AM – 7 PM",
   warrantyYears: 3,
   assemblyRupees: 2_000,
+  bookingRupees: 2_000,
+  consultRupees: 99,
+  upiId: process.env.NEXT_PUBLIC_UPI_ID || null,
+  consultUrl: process.env.NEXT_PUBLIC_CONSULT_URL || null,
 };
 
 export const whatsappWith = (text: string) => `${SITE.whatsapp}?text=${encodeURIComponent(text)}`;

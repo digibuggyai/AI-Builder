@@ -28,8 +28,28 @@ type Saved = { selected: Selected; range: PriceRange; sort: Sort; onlyFits: bool
 const memory = new Map<Category, Saved>();
 let sharedPlatform: string[] = [];
 
+const fresh = (): Saved => ({ selected: {}, range: { min: null, max: null }, sort: "stock", onlyFits: true });
+
+export function presetPlatform(platform: string | null) {
+  sharedPlatform = platform ? [platform] : [];
+}
+
+export function presetBrand(catalog: Catalog, brand: string) {
+  const wanted = brand.trim().toLowerCase();
+  const found: Category[] = [];
+  for (const category of Object.keys(FACETS) as Category[]) {
+    if (!FACETS[category].some((f) => f.id === "brand")) continue;
+    const match = (catalog[category] as { brand: string }[]).find((p) => p.brand.toLowerCase() === wanted);
+    if (!match) continue;
+    const saved = memory.get(category) ?? fresh();
+    memory.set(category, { ...saved, selected: { ...saved.selected, brand: [match.brand] } });
+    found.push(category);
+  }
+  return found;
+}
+
 function initial(category: Category): Saved {
-  const saved = memory.get(category) ?? { selected: {}, range: { min: null, max: null }, sort: "stock", onlyFits: true };
+  const saved = memory.get(category) ?? fresh();
   const hasPlatform = FACETS[category].some((f) => f.shared);
   if (!hasPlatform) return saved;
   const selected = { ...saved.selected };

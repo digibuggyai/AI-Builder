@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Figtree } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ChatWidget } from "@/components/ChatWidget";
 import { Toaster } from "@/components/Toaster";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE, storeSchema } from "@/lib/site";
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
 
         <SiteFooter />
+        <ChatWidget />
         <Toaster />
       </body>
     </html>

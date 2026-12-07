@@ -3,10 +3,10 @@
 import { CATEGORIES, type Build, type Issue } from "@pcb/shared";
 import { Download, Link2 } from "lucide-react";
 import { BuildStage } from "@/components/stage/BuildStage";
-import { buildMessage, CATEGORY_META, formatINR, priceSummary, quotePath } from "@/lib/parts";
-import { openWhatsApp, SITE } from "@/lib/site";
+import { CATEGORY_META, formatINR, priceSummary, quotePath } from "@/lib/parts";
+import { SITE } from "@/lib/site";
 import { copyText } from "@/lib/toast";
-import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { BuildDecision } from "@/components/BuildDecision";
 
 type Props = {
   build: Build;
@@ -29,7 +29,6 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
   const price = priceSummary(build, total);
   const share = () => copyText(window.location.href);
   const quoteHref = quotePath(build);
-  const sendOnWhatsApp = () => openWhatsApp(buildMessage(build, total, window.location.origin));
 
   return (
     <aside id="summary" className="min-w-0 scroll-mt-24 space-y-4 lg:sticky lg:top-20 lg:self-start">
@@ -119,14 +118,7 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
         </section>
 
         <div className="grid grid-cols-2 gap-2 border-t border-border p-3">
-          <button
-            type="button"
-            onClick={sendOnWhatsApp}
-            disabled={chosen === 0}
-            className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1fbe5b] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <WhatsAppIcon className="size-4" /> Send quote on WhatsApp
-          </button>
+          <BuildDecision build={build} partsTotal={total} stacked className="col-span-2 mb-1" />
           <button
             type="button"
             onClick={share}

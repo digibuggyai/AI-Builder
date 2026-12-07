@@ -32,6 +32,7 @@ const suggestionsBody = z.object({
   useCase,
   budgetRupees: budget.optional(),
   build: selection,
+  cpuBrand: z.enum(["Intel", "AMD"]).optional(),
 });
 
 recommendRoutes.post("/suggestions", async (c) => {
@@ -40,8 +41,10 @@ recommendRoutes.post("/suggestions", async (c) => {
     return c.json({ error: 'Send JSON like { "category": "cpu", "useCase": "gaming-1080p", "build": {} }' }, 400);
   }
 
-  const catalog = await getCatalog();
-  const { build, unknown } = resolveSelection(catalog, parsed.data.build);
+  const full = await getCatalog();
+  const brand = parsed.data.cpuBrand;
+  const catalog = brand ? { ...full, cpu: full.cpu.filter((p) => p.brand === brand) } : full;
+  const { build, unknown } = resolveSelection(full, parsed.data.build);
   if (unknown.length > 0) return c.json({ error: `Unknown parts: ${unknown.join(", ")}` }, 404);
 
   return c.json(suggestParts(catalog, build, parsed.data.category, parsed.data.useCase, parsed.data.budgetRupees));

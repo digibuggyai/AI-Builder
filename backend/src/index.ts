@@ -6,6 +6,7 @@ import { logger } from "hono/logger";
 import { db } from "./context";
 import { adminRoutes } from "./routes/admin";
 import { buildRoutes } from "./routes/builds";
+import { chatRoutes } from "./routes/chat";
 import { importRoutes } from "./routes/import";
 import { partsRoutes } from "./routes/parts";
 import { recommendRoutes } from "./routes/recommend";
@@ -23,6 +24,7 @@ app.route("/", partsRoutes);
 app.route("/", recommendRoutes);
 app.route("/", buildRoutes);
 app.route("/", importRoutes);
+app.route("/", chatRoutes);
 app.route("/", adminRoutes);
 
 const port = Number(process.env.PORT ?? 4000);

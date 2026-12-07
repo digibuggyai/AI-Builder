@@ -83,19 +83,24 @@ function sourceFor(url: string) {
   return null;
 }
 
-export async function checkLivePrice(mpn: string, urls: (string | null)[]): Promise<LiveResult> {
+const BLOCKED = /HTTP (403|429|503)/;
+
+export async function checkLivePrice(mpn: string, urls: (string | null)[], blocked = new Set<string>()): Promise<LiveResult> {
   let last: LiveResult = { status: "unsupported", source: null };
   for (const url of urls) {
     if (!url) continue;
     const fetcher = sourceFor(url);
-    if (!fetcher) continue;
+    const host = new URL(url).hostname;
+    if (!fetcher || blocked.has(host)) continue;
+    let r: LiveResult;
     try {
-      const r = await fetcher(url, mpn);
-      if (r.status === "ok") return r;
-      if (last.status === "unsupported" || r.status !== "error") last = r;
+      r = await fetcher(url, mpn);
     } catch (err) {
-      if (last.status === "unsupported") last = { status: "error", source: new URL(url).hostname, detail: err instanceof Error ? err.message : String(err) };
+      r = { status: "error", source: host, detail: err instanceof Error ? err.message : String(err) };
     }
+    if (r.status === "ok") return r;
+    if (r.status === "error" && BLOCKED.test(r.detail ?? "")) blocked.add(host);
+    if (last.status === "unsupported" || last.status === "error") last = r;
   }
   return last;
 }
@@ -119,25 +124,21 @@ async function run(db: Db): Promise<PriceRunResult> {
       url: sheetProducts.url,
       backupUrl: sheetProducts.backupUrl,
       livePricePaise: sheetProducts.livePricePaise,
-      liveCheckedAt: sheetProducts.liveCheckedAt,
     })
     .from(sheetProducts)
     .where(and(eq(sheetProducts.active, true), isNotNull(sheetProducts.mpn), or(isNotNull(sheetProducts.url), isNotNull(sheetProducts.backupUrl))));
 
   const result: PriceRunResult = { checked: 0, ok: 0, changed: 0, byStatus: {} };
+  const blocked = new Set<string>();
   let next = 0;
 
   async function worker() {
     while (next < rows.length) {
       const row = rows[next++]!;
-      const r = await checkLivePrice(row.mpn!, [row.url, row.backupUrl]);
+      const r = await checkLivePrice(row.mpn!, [row.url, row.backupUrl], blocked);
       result.checked++;
       result.byStatus[r.status] = (result.byStatus[r.status] ?? 0) + 1;
-      if (r.status === "unsupported") continue;
-      if (r.status === "error" && row.liveCheckedAt) {
-        await db.update(sheetProducts).set({ liveStatus: `error: ${r.detail ?? ""}`.slice(0, 200) }).where(eq(sheetProducts.id, row.id));
-        continue;
-      }
+      if (r.status === "unsupported" || r.status === "error") continue;
       const pricePaise = r.status === "ok" ? r.pricePaise : null;
       if (r.status === "ok") result.ok++;
       if (pricePaise !== row.livePricePaise) result.changed++;
@@ -150,12 +151,12 @@ async function run(db: Db): Promise<PriceRunResult> {
           liveCheckedAt: new Date(),
         })
         .where(eq(sheetProducts.id, row.id));
-      await new Promise((ok) => setTimeout(ok, 300));
+      await new Promise((ok) => setTimeout(ok, 1_000));
     }
   }
 
-  await Promise.all(Array.from({ length: 4 }, worker));
-  console.log(`Live prices: ${result.checked} checked, ${result.ok} verified, ${result.changed} changed`, result.byStatus);
+  await Promise.all(Array.from({ length: 2 }, worker));
+  console.log(`Live prices: ${result.checked} checked, ${result.ok} verified, ${result.changed} changed`, result.byStatus, blocked.size ? `blocked by ${[...blocked].join(", ")}` : "");
   return result;
 }
 

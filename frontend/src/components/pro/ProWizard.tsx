@@ -5,22 +5,29 @@ import {
   checkBuild,
   resolveSelection,
   totalRupees,
+  type Build,
   type Catalog,
   type Category,
+  type Cpu,
+  type Gpu,
   type PartByCategory,
   type Selection,
   type Suggestions,
   type UseCaseId,
 } from "@pcb/shared";
-import { ArrowLeft, ArrowRight, Check, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Cpu as CpuIcon, Star } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { BudgetInput } from "@/components/BudgetInput";
+import { Alternatives } from "@/components/Alternatives";
+import { BudgetRange, type Range } from "@/components/BudgetRange";
+import { BuildDecision } from "@/components/BuildDecision";
 import { BuildList } from "@/components/BuildList";
 import { BuildStage } from "@/components/stage/BuildStage";
 import { UseCasePicker } from "@/components/UseCasePicker";
-import { requestSuggestions } from "@/lib/api";
+import { type Platform, requestSuggestions } from "@/lib/api";
 import { CATEGORY_META, formatINR, specChips } from "@/lib/parts";
+import { type Alternatives as Alts, cpuAlternatives, gpuAlternatives } from "@/lib/upgrades";
+import { suggestedRange } from "@/lib/use-cases";
 
 const PART_STEPS = ["cpu", "motherboard", "ram", "gpu", "storage", "psu", "cooler", "case"] as const;
 type PartStep = (typeof PART_STEPS)[number];
@@ -32,11 +39,14 @@ type Loaded =
   | { status: "error"; message: string }
   | { status: "ok"; data: Suggestions };
 
-const stepLabel = (step: Step) => (step === "setup" ? "Use and budget" : step === "review" ? "Review" : CATEGORY_META[step].label);
+const stepLabel = (step: Step) => (step === "setup" ? "Start" : step === "review" ? "Review" : CATEGORY_META[step].label);
 
 export function ProWizard({ catalog }: { catalog: Catalog }) {
+  const [platform, setPlatform] = useState<Platform | null>(null);
   const [useCase, setUseCase] = useState<UseCaseId>("gaming-1080p");
-  const [budget, setBudget] = useState(100_000);
+  const [range, setRange] = useState<Range>(() => suggestedRange("gaming-1080p"));
+  const [rangeTouched, setRangeTouched] = useState(false);
+  const budget = range.max;
   const [selection, setSelection] = useState<Selection>({});
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
@@ -51,19 +61,42 @@ export function ProWizard({ catalog }: { catalog: Catalog }) {
     if (step === "setup" || step === "review") return;
     let cancelled = false;
     setLoaded({ status: "loading" });
-    requestSuggestions(step, useCase, budget, JSON.parse(selectionKey) as Selection)
+    requestSuggestions(step, useCase, budget, JSON.parse(selectionKey) as Selection, platform)
       .then((data) => !cancelled && setLoaded({ status: "ok", data }))
       .catch((err) => !cancelled && setLoaded({ status: "error", message: err instanceof Error ? err.message : "Something went wrong." }));
     return () => {
       cancelled = true;
     };
-  }, [step, useCase, budget, selectionKey]);
+  }, [step, useCase, budget, selectionKey, platform]);
 
   const go = (i: number) => {
     setIndex(Math.max(0, Math.min(STEPS.length - 1, i)));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const choose = (category: Category, slug: string) => setSelection((s) => ({ ...s, [category]: slug }));
+  const choose = (category: Category, slug: string) => {
+    setSelection((s) => {
+      const next = { ...s, [category]: slug };
+      if (category === "cpu" && s.cpu && s.cpu !== slug) delete next.motherboard;
+      return next;
+    });
+    window.setTimeout(() => go(STEPS.indexOf(category as Step) + 1), 450);
+  };
+  const pickUseCase = (id: UseCaseId) => {
+    setUseCase(id);
+    setRange(suggestedRange(id));
+    setRangeTouched(false);
+  };
+  const pickPlatform = (p: Platform | null) => {
+    setPlatform(p);
+    setSelection((s) => {
+      const part = s.cpu ? catalog.cpu.find((c) => c.slug === s.cpu) : undefined;
+      if (!p || !part || part.brand === p) return s;
+      const next = { ...s };
+      delete next.cpu;
+      delete next.motherboard;
+      return next;
+    });
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-6 pb-20 sm:pt-8">
@@ -110,7 +143,19 @@ export function ProWizard({ catalog }: { catalog: Catalog }) {
 
         <section key={step} className="step-in min-w-0">
           {step === "setup" && (
-            <SetupStep useCase={useCase} budget={budget} onUseCase={setUseCase} onBudget={setBudget} onNext={() => go(1)} />
+            <SetupStep
+              platform={platform}
+              useCase={useCase}
+              range={range}
+              suggested={!rangeTouched}
+              onPlatform={pickPlatform}
+              onUseCase={pickUseCase}
+              onRange={(r) => {
+                setRange(r);
+                setRangeTouched(true);
+              }}
+              onNext={() => go(1)}
+            />
           )}
           {step !== "setup" && step !== "review" && (
             <PartStepView
@@ -120,19 +165,20 @@ export function ProWizard({ catalog }: { catalog: Catalog }) {
               selected={selection[step]}
               useCase={useCase}
               budget={budget}
+              build={build}
               onChoose={(slug) => choose(step, slug)}
               onBack={() => go(index - 1)}
               onNext={() => go(index + 1)}
             />
           )}
           {step === "review" && (
-            <ReviewStep build={build} issues={issues} spent={spent} budget={budget} selection={selection} onBack={() => go(index - 1)} />
+            <ReviewStep build={build} issues={issues} spent={spent} range={range} selection={selection} onBack={() => go(index - 1)} />
           )}
         </section>
 
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:self-start">
           <BuildStage build={build} issues={issues} />
-          <BudgetPanel budget={budget} spent={spent} useCase={useCase} selection={selection} catalog={catalog} onJump={(c) => go(STEPS.indexOf(c))} />
+          <BudgetPanel range={range} spent={spent} useCase={useCase} selection={selection} catalog={catalog} onJump={(c) => go(STEPS.indexOf(c))} />
         </aside>
       </div>
     </div>
@@ -140,32 +186,78 @@ export function ProWizard({ catalog }: { catalog: Catalog }) {
 }
 
 function SetupStep({
+  platform,
   useCase,
-  budget,
+  range,
+  suggested,
+  onPlatform,
   onUseCase,
-  onBudget,
+  onRange,
   onNext,
 }: {
+  platform: Platform | null;
   useCase: UseCaseId;
-  budget: number;
+  range: Range;
+  suggested: boolean;
+  onPlatform: (p: Platform | null) => void;
   onUseCase: (id: UseCaseId) => void;
-  onBudget: (n: number) => void;
+  onRange: (r: Range) => void;
   onNext: () => void;
 }) {
+  const platforms: { id: Platform; title: string; text: string }[] = [
+    { id: "Intel", title: "Intel build", text: "Core and Core Ultra processors. Strong all-rounders for gaming and work." },
+    { id: "AMD", title: "AMD build", text: "Ryzen processors. X3D chips lead in gaming, on the long-lasting AM5 platform." },
+  ];
   return (
     <>
-      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">What are you <em>building for?</em></h1>
-      <p className="mt-2 text-muted">This sets the minimum specs and how the budget is split between parts.</p>
-      <div className="mt-6">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Start with <em>Intel or AMD.</em></h1>
+      <p className="mt-2 text-muted">This decides the processor and motherboard. Every other part works with both.</p>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        {platforms.map((p) => {
+          const on = platform === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => onPlatform(p.id)}
+              aria-pressed={on}
+              className={`flex items-start gap-3 rounded-2xl border-2 p-5 text-left transition-colors ${
+                on ? "border-accent bg-accent-tint" : "border-border bg-surface hover:border-border-strong"
+              }`}
+            >
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${on ? "bg-accent text-accent-ink" : "bg-surface-2"}`}>
+                <CpuIcon className="size-5" aria-hidden />
+              </span>
+              <span>
+                <span className="block font-display text-lg font-bold">{p.title}</span>
+                <span className="mt-0.5 block text-sm text-muted">{p.text}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        onClick={() => onPlatform(null)}
+        className={`mt-2 text-sm ${platform === null ? "font-medium text-foreground" : "text-muted hover:text-foreground"}`}
+      >
+        {platform === null ? "✓ " : ""}No preference, show both
+      </button>
+
+      <h2 className="mt-10 font-display text-2xl font-bold tracking-tight">What are you building for?</h2>
+      <p className="mt-1 text-sm text-muted">This sets the minimum specs and suggests a budget.</p>
+      <div className="mt-4">
         <UseCasePicker value={useCase} onChange={onUseCase} compact />
       </div>
-      <h2 className="mt-10 font-display text-2xl font-bold tracking-tight">Budget for the PC</h2>
+
+      <h2 className="mt-10 font-display text-2xl font-bold tracking-tight">Your budget range</h2>
+      <p className="mt-1 text-sm text-muted">Drag both ends. We aim for the best parts up to your top figure.</p>
       <div className="mt-4 rounded-2xl glass glow border blobs card-hover p-6">
-        <BudgetInput value={budget} onChange={onBudget} />
+        <BudgetRange value={range} onChange={onRange} hint={suggested ? `Suggested for ${USE_CASES[useCase].label.toLowerCase()}` : undefined} />
       </div>
       <div className="mt-8 flex justify-end">
         <button type="button" onClick={onNext} className="btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 font-medium">
-          Start with the processor <ArrowRight className="size-4" aria-hidden />
+          Choose the {platform ? `${platform} ` : ""}processor <ArrowRight className="size-4" aria-hidden />
         </button>
       </div>
     </>
@@ -179,6 +271,7 @@ function PartStepView({
   selected,
   useCase,
   budget,
+  build,
   onChoose,
   onBack,
   onNext,
@@ -189,6 +282,7 @@ function PartStepView({
   selected: string | undefined;
   useCase: UseCaseId;
   budget: number;
+  build: Build;
   onChoose: (slug: string) => void;
   onBack: () => void;
   onNext: () => void;
@@ -222,7 +316,7 @@ function PartStepView({
           </div>
         )}
         {loaded.status === "ok" && loaded.data.category === step && (
-          <Options data={loaded.data} bySlug={bySlug} step={step} selected={selected} useCase={useCase} onChoose={onChoose} />
+          <Options data={loaded.data} bySlug={bySlug} step={step} selected={selected} useCase={useCase} catalog={catalog} build={build} onChoose={onChoose} />
         )}
       </div>
 
@@ -249,6 +343,8 @@ function Options({
   step,
   selected,
   useCase,
+  catalog,
+  build,
   onChoose,
 }: {
   data: Suggestions;
@@ -256,9 +352,20 @@ function Options({
   step: PartStep;
   selected: string | undefined;
   useCase: UseCaseId;
+  catalog: Catalog;
+  build: Build;
   onChoose: (slug: string) => void;
 }) {
   const pick = data.recommendedSlug ? bySlug.get(data.recommendedSlug) : undefined;
+  const allowed = new Set(data.options.map((o) => o.slug));
+  const anchor = (selected ? bySlug.get(selected) : undefined) ?? pick;
+  const scoped = { ...catalog, cpu: catalog.cpu.filter((c) => allowed.has(c.slug)), gpu: catalog.gpu.filter((g) => allowed.has(g.slug)) };
+  const alternatives: Alts<{ slug: string; name: string }> | null =
+    anchor && step === "cpu"
+      ? cpuAlternatives(scoped, build, anchor as Cpu, USE_CASES[useCase].gaming)
+      : anchor && step === "gpu"
+        ? gpuAlternatives(scoped, build, anchor as Gpu)
+        : null;
   const rest = data.options.filter((o) => o.slug !== data.recommendedSlug);
   const good = rest.filter((o) => o.fits && o.meetsNeeds);
   const weak = rest.filter((o) => o.fits && !o.meetsNeeds);
@@ -294,6 +401,15 @@ function Options({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {alternatives && (
+        <div>
+          <h2 className="mb-2 text-sm font-medium text-muted">
+            {selected && selected !== pick?.slug ? "Compared with your choice" : "Compared with our pick"}
+          </h2>
+          <Alternatives alternatives={alternatives} noun={CATEGORY_META[step].noun} onChoose={onChoose} />
         </div>
       )}
 
@@ -388,20 +504,20 @@ function ReviewStep({
   build,
   issues,
   spent,
-  budget,
+  range,
   selection,
   onBack,
 }: {
   build: ReturnType<typeof resolveSelection>["build"];
   issues: ReturnType<typeof checkBuild>;
   spent: number;
-  budget: number;
+  range: Range;
   selection: Selection;
   onBack: () => void;
 }) {
   const errors = issues.filter((i) => i.level === "error");
   const advancedHref = `/advanced?${new URLSearchParams(selection as Record<string, string>)}`;
-  const diff = budget - spent;
+  const diff = range.max - spent;
 
   return (
     <>
@@ -409,7 +525,11 @@ function ReviewStep({
         Your build: <span className="tabular-nums">{formatINR(spent)}</span>
       </h1>
       <p className={`mt-2 ${diff >= 0 ? "text-ok" : "text-error"}`}>
-        {diff >= 0 ? `${formatINR(diff)} under budget` : `${formatINR(-diff)} over budget`}
+        {diff < 0
+          ? `${formatINR(-diff)} over your top budget`
+          : spent < range.min
+            ? `${formatINR(range.min - spent)} below your range, so there's room to upgrade`
+            : "Within your budget range"}
       </p>
       <div className="mt-6">
         {Object.keys(build).length === 0 ? (
@@ -427,12 +547,16 @@ function ReviewStep({
           ))}
         </ul>
       )}
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+      <div className="mt-8 border-t border-border pt-6">
+        <h2 className="font-display text-xl font-bold tracking-tight">Happy with this build?</h2>
+        <BuildDecision build={build} partsTotal={spent} className="mt-4" />
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden /> Back
         </button>
-        <Link href={advancedHref} className="btn-primary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-medium">
-          Open in Advanced to fine-tune <ArrowRight className="size-4" aria-hidden />
+        <Link href={advancedHref} className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground">
+          Fine-tune every part in Advanced <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>
     </>
@@ -440,14 +564,14 @@ function ReviewStep({
 }
 
 function BudgetPanel({
-  budget,
+  range,
   spent,
   useCase,
   selection,
   catalog,
   onJump,
 }: {
-  budget: number;
+  range: Range;
   spent: number;
   useCase: UseCaseId;
   selection: Selection;
@@ -455,6 +579,7 @@ function BudgetPanel({
   onJump: (c: PartStep) => void;
 }) {
   const split = USE_CASES[useCase].split;
+  const budget = range.max;
   const ratio = Math.min(spent / budget, 1);
   const over = spent > budget;
 
@@ -463,7 +588,9 @@ function BudgetPanel({
       <div className="border-b border-border p-4">
         <div className="flex items-baseline justify-between">
           <span className="text-sm font-semibold">Budget</span>
-          <span className="tabular-nums text-sm text-muted">{formatINR(budget)}</span>
+          <span className="tabular-nums text-sm text-muted">
+            {formatINR(range.min)} – {formatINR(range.max)}
+          </span>
         </div>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
           <div className={`h-full transition-all ${over ? "bg-error" : "bg-accent"}`} style={{ width: `${ratio * 100}%` }} />

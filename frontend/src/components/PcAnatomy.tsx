@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, ChevronDown, Minimize2 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { clipFor, WHITE_PC, type PcPart } from "@/lib/pc-photo";
@@ -64,7 +64,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 function Stage({ active, compact = false }: { active: number; compact?: boolean }) {
   const step = STEPS[active];
   const r = WHITE_PC.regions[step.part];
-  const sizes = compact ? "112px" : "(min-width: 1024px) 560px, 100vw";
+  const sizes = compact ? "180px" : "(min-width: 1024px) 560px, 100vw";
 
   return (
     <div className={`relative aspect-square w-full overflow-hidden bg-[#0a0a0c] ${compact ? "rounded-2xl" : "rounded-[28px]"}`}>
@@ -145,11 +145,66 @@ function StatLine({ stats, part }: { stats: PartStats | null; part: PcPart }) {
   );
 }
 
-export function PcAnatomy({ stats }: { stats: PartStats | null }) {
-  const [active, setActive] = useState(0);
-  const refs = useRef<(HTMLElement | null)[]>([]);
+function Collapsed({ stats, onOpen }: { stats: PartStats | null; onOpen: () => void }) {
+  const [shown, setShown] = useState(0);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => setShown((n) => (n + 1) % STEPS.length), 1800);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const total = stats ? Object.values(stats).reduce((sum, s) => sum + s.total, 0) : 0;
+
+  return (
+    <div className="mt-8 grid items-center gap-5 rounded-[28px] bg-surface-2 p-3 sm:grid-cols-[180px_1fr] sm:p-4">
+      <button type="button" onClick={onOpen} aria-label="Open the tour of all eight parts" className="w-full max-sm:max-w-[200px]">
+        <Stage active={shown} compact />
+      </button>
+      <div className="min-w-0 sm:pr-3">
+        <ul className="flex flex-wrap gap-1.5">
+          {STEPS.map((s, i) => (
+            <li key={s.part}>
+              <button
+                type="button"
+                onClick={onOpen}
+                className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+                  i === shown ? "bg-foreground text-background" : "bg-surface hover:bg-background"
+                }`}
+              >
+                {s.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button
+            type="button"
+            onClick={onOpen}
+            className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background transition-colors hover:bg-accent hover:text-accent-ink"
+          >
+            Explore all 8 parts <ChevronDown className="size-4" aria-hidden />
+          </button>
+          {total > 0 && <span className="text-sm text-muted tabular-nums">{total.toLocaleString("en-IN")} parts in our catalogue</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PcAnatomy({ stats }: { stats: PartStats | null }) {
+  const [active, setActive] = useState(0);
+  const [open, setOpen] = useState(true);
+  const refs = useRef<(HTMLElement | null)[]>([]);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  const collapse = () => {
+    setOpen(false);
+    requestAnimationFrame(() => sectionRef.current?.scrollIntoView({ block: "start" }));
+  };
+
+  useEffect(() => {
+    if (!open) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -160,75 +215,101 @@ export function PcAnatomy({ stats }: { stats: PartStats | null }) {
     );
     for (const el of refs.current) if (el) observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [open]);
 
   return (
-    <section id="inside" aria-labelledby="inside-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:pb-24">
-      <div className="max-w-2xl">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Inside the PC</p>
-        <h2 id="inside-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.035em]">
-          Eight parts.
-          <br />
-          <span className="text-dim">Each one explained and checked.</span>
-        </h2>
-        <p className="mt-4 text-muted">Scroll through a real Digibuggy build to see what every part does and what we check before it goes in.</p>
+    <section ref={sectionRef} id="inside" aria-labelledby="inside-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:pb-24">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Inside the PC</p>
+          <h2 id="inside-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.035em]">
+            Eight parts.
+            <br />
+            <span className="text-dim">Each one explained and checked.</span>
+          </h2>
+          <p className="mt-4 text-muted">
+            {open
+              ? "Scroll through a real Digibuggy build to see what every part does and what we check before it goes in."
+              : "A real Digibuggy build, part by part. Open the tour to see what each part does and what we check."}
+          </p>
+        </div>
+        {open && (
+          <button
+            type="button"
+            onClick={collapse}
+            aria-expanded
+            aria-controls="inside-tour"
+            className="btn-secondary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium"
+          >
+            <Minimize2 className="size-4" aria-hidden /> Collapse
+          </button>
+        )}
       </div>
 
-      <div className="mt-10 grid grid-cols-1 gap-12 lg:mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
-        <ol className="lg:py-[18vh]">
-          {STEPS.map((s, i) => {
-            const on = i === active;
-            return (
-              <li
-                key={s.part}
-                ref={(el) => {
-                  refs.current[i] = el;
-                }}
-                data-step={i}
-                className="border-b border-border py-6 first:pt-0 last:border-b-0 lg:flex lg:min-h-[64vh] lg:items-center lg:border-b-0 lg:py-0"
-              >
-                <div className="flex gap-4 lg:block">
-                  <div className="w-24 shrink-0 sm:w-28 lg:hidden">
-                    <Stage active={i} compact />
-                  </div>
-                  <div className={`min-w-0 transition-opacity duration-500 lg:max-w-md ${on ? "lg:opacity-100" : "lg:opacity-35"}`}>
-                    <p className="font-display text-xs font-bold tabular-nums text-accent-text">
-                      {pad(i + 1)} <span className="text-dim">/ {pad(STEPS.length)}</span>
-                    </p>
-                    <h3 className="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl lg:text-3xl">{s.name}</h3>
-                    <p className="mt-2 text-muted lg:text-lg">{s.text}</p>
-                    <ul className="mt-4 hidden space-y-2 sm:block">
-                      {s.checks.map((c) => (
-                        <li key={c} className="flex items-start gap-2.5 text-sm">
-                          <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-ok-tint text-ok">
-                            <Check className="size-2.5" strokeWidth={3.5} aria-hidden />
-                          </span>
-                          {c}
-                        </li>
-                      ))}
-                    </ul>
-                    <StatLine stats={stats} part={s.part} />
-                  </div>
-                </div>
-                <ul className="mt-3 space-y-1.5 sm:hidden">
-                  {s.checks.map((c) => (
-                    <li key={c} className="flex items-start gap-2 text-sm">
-                      <Check className="mt-0.5 size-3.5 shrink-0 text-ok" strokeWidth={3} aria-hidden />
-                      {c}
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            );
-          })}
-        </ol>
+      {!open && <Collapsed stats={stats} onOpen={() => setOpen(true)} />}
 
-        <div className="hidden lg:block">
-          <div className="sticky top-24 flex h-[calc(100svh-8rem)] items-center">
-            <Stage active={active} />
+      {open && (
+        <div id="inside-tour" className="mt-10 grid grid-cols-1 gap-12 lg:mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
+          <ol className="lg:py-[18vh]">
+            {STEPS.map((s, i) => {
+              const on = i === active;
+              return (
+                <li
+                  key={s.part}
+                  ref={(el) => {
+                    refs.current[i] = el;
+                  }}
+                  data-step={i}
+                  className="border-b border-border py-6 first:pt-0 last:border-b-0 lg:flex lg:min-h-[64vh] lg:items-center lg:border-b-0 lg:py-0"
+                >
+                  <div className="flex gap-4 lg:block">
+                    <div className="w-24 shrink-0 sm:w-28 lg:hidden">
+                      <Stage active={i} compact />
+                    </div>
+                    <div className={`min-w-0 transition-opacity duration-500 lg:max-w-md ${on ? "lg:opacity-100" : "lg:opacity-35"}`}>
+                      <p className="font-display text-xs font-bold tabular-nums text-accent-text">
+                        {pad(i + 1)} <span className="text-dim">/ {pad(STEPS.length)}</span>
+                      </p>
+                      <h3 className="mt-1 font-display text-xl font-bold tracking-tight sm:text-2xl lg:text-3xl">{s.name}</h3>
+                      <p className="mt-2 text-muted lg:text-lg">{s.text}</p>
+                      <ul className="mt-4 hidden space-y-2 sm:block">
+                        {s.checks.map((c) => (
+                          <li key={c} className="flex items-start gap-2.5 text-sm">
+                            <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-ok-tint text-ok">
+                              <Check className="size-2.5" strokeWidth={3.5} aria-hidden />
+                            </span>
+                            {c}
+                          </li>
+                        ))}
+                      </ul>
+                      <StatLine stats={stats} part={s.part} />
+                    </div>
+                  </div>
+                  <ul className="mt-3 space-y-1.5 sm:hidden">
+                    {s.checks.map((c) => (
+                      <li key={c} className="flex items-start gap-2 text-sm">
+                        <Check className="mt-0.5 size-3.5 shrink-0 text-ok" strokeWidth={3} aria-hidden />
+                        {c}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="hidden lg:block">
+            <div className="sticky top-24 flex h-[calc(100svh-8rem)] items-center">
+              <button type="button" onClick={collapse} aria-label="Collapse the parts tour" className="group relative block w-full cursor-zoom-out">
+                <Stage active={active} />
+                <span className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                  <Minimize2 className="size-3.5" aria-hidden /> Click to collapse
+                </span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

@@ -1,15 +1,17 @@
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gamepad2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gamepad2, Headset, ListChecks } from "lucide-react";
 import Image from "next/image";
 import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
+import { GoogleReviews } from "@/components/GoogleReviews";
 import { JsonLd } from "@/components/JsonLd";
 import { LivePc } from "@/components/LivePc";
+import { HeroModes } from "@/components/ModeCards";
 import { PcAnatomy, type PartStats } from "@/components/PcAnatomy";
 import { ReadyBuilds } from "@/components/ReadyBuilds";
 import { getCatalog } from "@/lib/catalog";
 import { formatINR } from "@/lib/parts";
-import { SITE } from "@/lib/site";
+import { SITE, whatsappWith } from "@/lib/site";
 import whitePc from "../../public/builds/white.jpg";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
@@ -18,33 +20,6 @@ const checks = [
   { title: "Case clearance", text: "GPU length, cooler height, radiator and board size, in millimetres." },
   { title: "Cooling", text: "The cooler has to handle the CPU's heat, with room to spare." },
   { title: "Power", text: "CPU boost plus GPU load, with about 30% spare on the supply." },
-];
-
-const modes = [
-  {
-    href: "/beginner",
-    step: "Beginner",
-    title: "Build it for me",
-    text: "Say what you'll use it for and how much you want to spend.",
-    points: ["Pick a use case", "Set your budget", "Get a full build"],
-    dark: false,
-  },
-  {
-    href: "/pro",
-    step: "Pro",
-    title: "Guided build",
-    text: "Go part by part, with our pick and the reason at every step.",
-    points: ["Our pick and why", "Every option that fits"],
-    dark: true,
-  },
-  {
-    href: "/advanced",
-    step: "Advanced",
-    title: "Full control",
-    text: "Every part and spec in one list. Change anything.",
-    points: ["Import a quote or photo", "Edit every part"],
-    dark: false,
-  },
 ];
 
 const faqs = [
@@ -116,6 +91,77 @@ async function AnatomyWithStats() {
   return <PcAnatomy stats={stats} />;
 }
 
+function BeginOptions() {
+  const consult = SITE.consultUrl ?? whatsappWith(`Hi Digibuggy, I'd like to book the ₹${SITE.consultRupees} expert consultation for a new PC.`);
+  return (
+    <section aria-labelledby="begin-title" className="mx-auto max-w-6xl px-4 pt-16 sm:pt-24">
+      <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+        <div>
+          <Eyebrow>Where to start</Eyebrow>
+          <h2 id="begin-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.035em]">
+            Two ways to begin
+            <br />
+            <span className="text-dim">your build.</span>
+          </h2>
+        </div>
+        <p className="max-w-xs text-muted lg:text-right">Plan it yourself in a few minutes, or sit down with one of our build experts first.</p>
+      </div>
+
+      <div className="mt-10 grid gap-3 md:grid-cols-2">
+        <Link
+          href="/get-quote"
+          className="group relative flex min-h-[300px] flex-col overflow-hidden rounded-3xl border border-border bg-surface p-6 transition-transform hover:-translate-y-1 sm:p-8"
+        >
+          <div className="flex items-start justify-between">
+            <span className="grid size-12 place-items-center rounded-2xl bg-surface-2">
+              <ListChecks className="size-6" aria-hidden />
+            </span>
+            <span className="rounded-full bg-ok-tint px-3 py-1 text-xs font-semibold text-ok">Free</span>
+          </div>
+          <h3 className="mt-8 font-display text-3xl font-bold tracking-[-0.03em]">Get a quote</h3>
+          <p className="mt-2 max-w-sm text-muted">
+            Build your PC online and get a full price list. Choose Beginner, Pro or Advanced, whichever suits how much you want to decide.
+          </p>
+          <span className="mt-auto inline-flex items-center gap-2 pt-8 font-semibold">
+            Start my quote
+            <span className="grid size-8 place-items-center rounded-full bg-foreground text-background transition-colors group-hover:bg-accent group-hover:text-accent-ink">
+              <ArrowRight className="size-4" aria-hidden />
+            </span>
+          </span>
+        </Link>
+
+        <a
+          href={consult}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group relative isolate flex min-h-[300px] flex-col overflow-hidden rounded-3xl bg-[#0a0a0c] p-6 text-white transition-transform hover:-translate-y-1 sm:p-8"
+        >
+          <div
+            aria-hidden
+            className="absolute -right-24 -bottom-24 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(245_160_40/0.45),transparent)]"
+          />
+          <div className="flex items-start justify-between">
+            <span className="grid size-12 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
+              <Headset className="size-6" aria-hidden />
+            </span>
+            <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-ink">{formatINR(SITE.consultRupees)}</span>
+          </div>
+          <h3 className="mt-8 font-display text-3xl font-bold tracking-[-0.03em]">Talk to an expert</h3>
+          <p className="mt-2 max-w-sm text-white/70">
+            Not sure what you need? A Digibuggy build expert plans the PC with you, around your work, your games and your budget.
+          </p>
+          <span className="mt-auto inline-flex items-center gap-2 pt-8 font-semibold">
+            Book a consultation
+            <span className="grid size-8 place-items-center rounded-full bg-white text-[#111] transition-colors group-hover:bg-accent group-hover:text-accent-ink">
+              <ArrowUpRight className="size-4" aria-hidden />
+            </span>
+          </span>
+        </a>
+      </div>
+    </section>
+  );
+}
+
 const faqSchema = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -149,15 +195,7 @@ export default function HomePage() {
                 <p className="mt-5 max-w-md text-white/70">
                   The AI PC builder for India. Tell it what you need, or pick every part yourself. Each part is checked against the rest, with live prices in rupees.
                 </p>
-                <div className="mt-8 inline-flex items-center gap-3 rounded-full bg-white/10 p-1 pl-5 ring-1 ring-white/15 backdrop-blur">
-                  <span className="text-sm text-white/75">3 ways to build</span>
-                  <Link
-                    href="/beginner"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#111] transition-colors hover:bg-white/90"
-                  >
-                    Start building <ArrowRight className="size-4" aria-hidden />
-                  </Link>
-                </div>
+                <HeroModes />
               </div>
               <dl className="flex flex-wrap gap-x-10 gap-y-4">
                 {[
@@ -174,6 +212,8 @@ export default function HomePage() {
             </div>
         </div>
       </section>
+
+      <BeginOptions />
 
       <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:py-24">
         <div className="max-w-2xl sm:ml-auto sm:text-right">
@@ -240,59 +280,9 @@ export default function HomePage() {
 
       <ReadyBuilds />
 
-      <section className="mx-auto max-w-6xl px-4 pb-16 sm:pb-24">
-        <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <Eyebrow>Three ways to build</Eyebrow>
-            <h2 className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.035em]">
-              One builder,
-              <br />
-              <span className="text-dim">three ways in.</span>
-            </h2>
-          </div>
-          <p className="max-w-xs text-muted lg:text-right">Same parts and the same checks in every mode. Pick how much you want to decide.</p>
-        </div>
-
-        <div className="mt-10 grid gap-3 rounded-[28px] bg-surface-2 p-3 lg:grid-cols-3">
-          {modes.map((m) => (
-            <Link
-              key={m.href}
-              href={m.href}
-              className={`group flex min-h-[260px] flex-col rounded-3xl p-6 lg:min-h-[340px] transition-transform duration-200 hover:-translate-y-1 ${
-                m.dark ? "bg-[#111113] text-white ring-1 ring-white/10" : "bg-surface"
-              }`}
-            >
-              <div className="flex items-start justify-between">
-                <span className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${m.dark ? "text-white/55" : "text-dim"}`}>{m.step}</span>
-                <span
-                  className={`grid size-9 place-items-center rounded-full transition-colors ${
-                    m.dark ? "bg-white text-[#111] group-hover:bg-accent" : "bg-foreground text-background group-hover:bg-accent group-hover:text-accent-ink"
-                  }`}
-                >
-                  <ArrowUpRight className="size-4" aria-hidden />
-                </span>
-              </div>
-              <h3 className="mt-6 font-display text-2xl leading-tight font-bold tracking-[-0.02em]">{m.title}</h3>
-              <p className={`mt-2 text-sm ${m.dark ? "text-white/65" : "text-muted"}`}>{m.text}</p>
-              <ul className="mt-auto space-y-2 pt-6">
-                {m.points.map((p) => (
-                  <li
-                    key={p}
-                    className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm ${
-                      m.dark ? "bg-white/[0.06] ring-1 ring-white/10" : "bg-surface-2"
-                    }`}
-                  >
-                    <span className={`grid size-4 place-items-center rounded-full ${m.dark ? "bg-white text-[#111]" : "bg-foreground text-background"}`}>
-                      <Check className="size-2.5" strokeWidth={3.5} aria-hidden />
-                    </span>
-                    {p}
-                  </li>
-                ))}
-              </ul>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <Suspense fallback={null}>
+        <GoogleReviews />
+      </Suspense>
 
       <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-24 grid-cols-1 gap-10 px-4 pb-16 sm:pb-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
         <div className="flex flex-col">

@@ -489,3 +489,108 @@ em {
     break-inside: avoid;
   }
 }
+
+@property --chat-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@layer components {
+  .chat-launcher {
+    position: fixed;
+    isolation: isolate;
+    box-shadow: 0 14px 34px -12px rgb(0 0 0 / 0.55), 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent);
+    animation: chat-enter 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 1s both;
+    transition: translate 200ms ease, scale 150ms ease, box-shadow 300ms ease;
+  }
+  .chat-launcher:hover {
+    translate: 0 -2px;
+    box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.6), 0 0 28px -4px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  .chat-launcher:active {
+    scale: 0.96;
+  }
+  .chat-launcher::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    padding: 2px;
+    border-radius: inherit;
+    background: conic-gradient(from var(--chat-angle), transparent 0 60%, var(--accent) 80%, var(--accent-2) 90%, transparent 100%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: chat-orbit 3.2s linear infinite;
+  }
+  .chat-launcher::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    animation: chat-ping 3.2s cubic-bezier(0.2, 0.8, 0.2, 1) 2s infinite;
+  }
+  .chat-dot {
+    animation: chat-typing 1.4s ease-in-out infinite;
+  }
+  .chat-label {
+    transition: opacity 350ms ease, translate 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes chat-enter {
+  from { opacity: 0; transform: translateY(24px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes chat-orbit {
+  to { --chat-angle: 360deg; }
+}
+@keyframes chat-ping {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 14px transparent; }
+}
+@keyframes chat-typing {
+  0%, 60%, 100% { opacity: 0.35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-1.5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-launcher, .chat-launcher::before, .chat-launcher::after, .chat-dot { animation: none; }
+  .chat-label { transition: none; }
+}
+
+@layer components {
+  .range-dual {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    appearance: none;
+    background: transparent;
+    pointer-events: none;
+  }
+  .range-dual::-webkit-slider-thumb {
+    appearance: none;
+    pointer-events: auto;
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    background: var(--surface);
+    border: 3px solid var(--accent);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+    cursor: grab;
+  }
+  .range-dual::-moz-range-thumb {
+    pointer-events: auto;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: var(--surface);
+    border: 3px solid var(--accent);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+    cursor: grab;
+  }
+  .range-dual:focus-visible::-webkit-slider-thumb {
+    outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    outline-offset: 2px;
+  }
+}
