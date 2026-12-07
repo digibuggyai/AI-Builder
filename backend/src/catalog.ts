@@ -19,7 +19,7 @@ const columns = {
   name: sheetProducts.name,
   details: sheetProducts.details,
   skuId: sheetProducts.skuId,
-  pricePaise: sql<number | null>`coalesce(${sheetProducts.overridePricePaise}, case when split_part(${sheetProducts.liveStatus}, ':', 1) in ('ok', 'out_of_stock', 'sku_mismatch', 'no_price') then ${sheetProducts.livePricePaise} else ${sheetProducts.sheetPricePaise} end)`,
+  pricePaise: sql<number | null>`coalesce(${sheetProducts.overridePricePaise}, case when ${sheetProducts.liveStatus} = 'ok' then ${sheetProducts.livePricePaise} else ${sheetProducts.sheetPricePaise} end)`,
   inStock: sheetProducts.inStock,
 };
 
