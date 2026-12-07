@@ -6,9 +6,10 @@ type Props = {
   build: Build;
   issues?: Issue[];
   notes?: Partial<Record<Category, string>>;
+  onChange?: (category: Category) => void;
 };
 
-export function BuildList({ build, issues = [], notes = {} }: Props) {
+export function BuildList({ build, issues = [], notes = {}, onChange }: Props) {
   const categories = CATEGORIES.filter((c) => build[c]);
 
   return (
@@ -36,6 +37,15 @@ export function BuildList({ build, issues = [], notes = {} }: Props) {
                 >
                   View at store <ArrowUpRight className="size-3" aria-hidden />
                 </a>
+              )}
+              {onChange && (
+                <button
+                  type="button"
+                  onClick={() => onChange(category)}
+                  className="no-print mt-1 block rounded-lg px-2 py-1 text-xs font-semibold text-accent-text ring-1 ring-border transition-colors hover:bg-accent-tint hover:ring-accent sm:ml-auto"
+                >
+                  Change
+                </button>
               )}
             </div>
           </li>

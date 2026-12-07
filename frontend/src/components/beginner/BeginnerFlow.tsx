@@ -3,6 +3,8 @@
 import {
   USE_CASE_IDS,
   USE_CASES,
+  CATEGORIES,
+  checkBuild,
   estimateWattage,
   resolveSelection,
   toSelection,
@@ -10,6 +12,7 @@ import {
   type Catalog,
   type Category,
   type Issue,
+  type PartBase,
   type UseCaseId,
 } from "@pcb/shared";
 import { ArrowLeft, ArrowRight, Check, Download, Link2, RotateCcw } from "lucide-react";
@@ -18,12 +21,13 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BudgetInput } from "@/components/BudgetInput";
 import { BuildList } from "@/components/BuildList";
+import { PartPicker } from "@/components/builder/PartPicker";
 import { BuildStage } from "@/components/stage/BuildStage";
 import { UseCasePicker } from "@/components/UseCasePicker";
 import { requestRecommendation } from "@/lib/api";
-import { formatINR, priceSummary, quotePath } from "@/lib/parts";
+import { CATEGORY_META, formatINR, priceSummary, quotePath } from "@/lib/parts";
 import { SITE } from "@/lib/site";
-import { copyText } from "@/lib/toast";
+import { copyText, toast } from "@/lib/toast";
 import { BUDGET_MAX, BUDGET_MIN, DEFAULT_BUDGET } from "@/lib/use-cases";
 import { BuildDecision } from "@/components/BuildDecision";
 
@@ -205,6 +209,8 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
             </div>
           ) : (
             <BeginnerResult
+              key={JSON.stringify(toSelection(result.build))}
+              catalog={catalog}
               build={result.build}
               issues={result.issues}
               total={result.total}
@@ -222,15 +228,17 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
 }
 
 function BeginnerResult({
-  build,
-  issues,
-  total,
+  catalog,
+  build: suggested,
+  issues: suggestedIssues,
+  total: suggestedTotal,
   budget,
   useCase,
   onCopy,
   onRestart,
   onChangeBudget,
 }: {
+  catalog: Catalog;
   build: Build;
   issues: Issue[];
   total: number;
@@ -240,9 +248,34 @@ function BeginnerResult({
   onRestart: () => void;
   onChangeBudget: () => void;
 }) {
+  const [build, setBuild] = useState<Build>(suggested);
+  const [changed, setChanged] = useState<Category[]>([]);
+  const [picking, setPicking] = useState<Category | null>(null);
+
+  const edited = changed.length > 0;
+  const issues = edited ? checkBuild(build) : suggestedIssues;
+  const total = edited ? CATEGORIES.reduce((sum, c) => sum + (build[c]?.priceRupees ?? 0), 0) : suggestedTotal;
+  const { assembly, grand, unpriced } = priceSummary(build, total);
   const advancedHref = `/advanced?${new URLSearchParams(toSelection(build) as Record<string, string>)}`;
   const wattage = estimateWattage(build);
   const errors = issues.filter((i) => i.level === "error");
+  const left = budget - total;
+  const notes = Object.fromEntries(Object.entries(notesFor(build, useCase)).filter(([c]) => !changed.includes(c as Category)));
+  const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+  function choose(category: Category, slug: string) {
+    const part = (catalog[category] as PartBase[]).find((p) => p.slug === slug);
+    setPicking(null);
+    if (!part) return;
+    setBuild((b) => ({ ...b, [category]: part }) as Build);
+    setChanged((c) => (c.includes(category) ? c : [...c, category]));
+    toast.success(`${CATEGORY_META[category].label} changed`, part.name);
+  }
+
+  function reset() {
+    setBuild(suggested);
+    setChanged([]);
+  }
 
   return (
     <>
@@ -254,9 +287,11 @@ function BeginnerResult({
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-5xl">
             Your PC comes to <span className="tabular-nums">{formatINR(total)}</span>
           </h1>
-          <p className="mt-2 text-ok">{formatINR(budget - total)} under budget</p>
+          <p className={`mt-2 ${left >= 0 ? "text-ok" : "text-warn"}`}>
+            {left >= 0 ? `${formatINR(left)} under budget` : `${formatINR(-left)} over budget`}
+          </p>
           <p className="mt-1 text-sm text-muted">
-            + {formatINR(priceSummary(build, total).assembly)} assembly and testing · {SITE.warrantyYears}-year warranty
+            + {formatINR(assembly)} assembly and testing · {SITE.warrantyYears}-year warranty
           </p>
         </div>
       </div>
@@ -269,13 +304,48 @@ function BeginnerResult({
         <a href={quotePath(build)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-foreground">
           <Download className="size-4" aria-hidden /> Download PDF
         </a>
-        <button type="button" onClick={onCopy} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-foreground">
+        <button
+          type="button"
+          onClick={() => (edited ? void copyText(`${window.location.origin}${advancedHref}`) : onCopy())}
+          className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-foreground"
+        >
           <Link2 className="size-4" aria-hidden /> Copy link
         </button>
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <BuildList build={build} issues={issues} notes={notesFor(build, useCase)} />
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted">Tap Change on any part to swap it. We only show parts that fit.</p>
+            {edited && (
+              <button type="button" onClick={reset} className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-foreground">
+                <RotateCcw className="size-3.5" aria-hidden /> Back to our pick
+              </button>
+            )}
+          </div>
+          <BuildList build={build} issues={issues} notes={notes} onChange={setPicking} />
+
+          <div className="mt-3 overflow-hidden rounded-xl border border-border bg-surface">
+            <dl className="divide-y divide-border text-sm">
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <dt className="text-muted">Parts</dt>
+                <dd className="tabular-nums font-medium">{formatINR(total)}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <dt className="text-muted">Assembly and testing</dt>
+                <dd className="tabular-nums font-medium">{formatINR(assembly)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 bg-surface-2 px-4 py-4">
+                <dt className="font-display text-lg font-bold">Total</dt>
+                <dd className="font-display text-2xl font-bold tabular-nums sm:text-3xl">{formatINR(grand)}</dd>
+              </div>
+            </dl>
+            <p className="border-t border-border px-4 py-2.5 text-xs text-muted">
+              {unpriced > 0 ? `${unpriced} part${unpriced === 1 ? "" : "s"} priced on request, not included · ` : ""}
+              {SITE.warrantyYears}-year warranty · Digibuggy, {SITE.store} · {SITE.phone.display} · Prices as of {today}
+            </p>
+          </div>
+        </div>
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:self-start">
           <BuildStage build={build} issues={issues} />
           <div className="rounded-2xl glass glow border blobs card-hover p-4 text-sm">
@@ -297,6 +367,8 @@ function BeginnerResult({
           </div>
         </aside>
       </div>
+
+      <PartPicker category={picking} catalog={catalog} build={build} onSelect={choose} onClose={() => setPicking(null)} />
     </>
   );
 }

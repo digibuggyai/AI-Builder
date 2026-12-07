@@ -264,13 +264,22 @@ function readMonitors(ws: ExcelJS.Worksheet, tab: string): SheetProduct[] {
 function readCabinets(ws: ExcelJS.Worksheet, tab: string): SheetProduct[] {
   const out: SheetProduct[] = [];
   const keys = new Keys();
+  const headers: string[] = [];
+  ws.getRow(1).eachCell((cell, c) => {
+    headers[c] = text(cell).toLowerCase();
+  });
+  const column = (re: RegExp) => headers.findIndex((h) => h != null && re.test(h));
+  const priceCol = column(/price|rate|mrp|cost/);
+  const stockCol = column(/stock|avail|status/);
   ws.eachRow({ includeEmpty: false }, (row, n) => {
     if (n === 1) return;
     const unique = text(row.getCell(1));
     const name = text(row.getCell(2));
     const link = url(row.getCell(3));
     if (!name) return;
-    const shade = rowShade(row, [2, 1]);
+    const shade = rowShade(row, [2, 1, 3]);
+    const stockText = stockCol > 0 ? text(row.getCell(stockCol)).toLowerCase() : "";
+    const stockSaid = /^(yes|y|in ?stock|available|ready)$/.test(stockText);
     out.push({
       key: keys.make(`${tab}:${unique || name}`.toLowerCase()),
       tab,
@@ -279,11 +288,11 @@ function readCabinets(ws: ExcelJS.Worksheet, tab: string): SheetProduct[] {
       name,
       details: null,
       skuId: unique || null,
-      mpn: null,
+      mpn: unique || null,
       url: link,
       backupUrl: null,
-      pricePaise: null,
-      inStock: shade.shade === "green" || shade.shade === "blue",
+      pricePaise: priceCol > 0 ? paise(row.getCell(priceCol)) : null,
+      inStock: stockSaid || shade.shade === "green" || shade.shade === "blue",
       color: shade.argb,
       notes: null,
       updatedAt: null,
