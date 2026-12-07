@@ -107,16 +107,33 @@ function TypingIcon() {
 
 function ChatLauncher({ raised, quiet, onOpen }: { raised: boolean; quiet: boolean; onOpen: () => void }) {
   const [label, setLabel] = useState(0);
+  const [expanded, setExpanded] = useState(!quiet);
 
   useEffect(() => {
-    if (quiet || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (quiet) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let ticks = 0;
-    const id = window.setInterval(() => {
-      ticks++;
-      setLabel(ticks % LABELS.length);
-      if (ticks >= LABELS.length * 3) window.clearInterval(id);
-    }, 3200);
-    return () => window.clearInterval(id);
+    const rotate = still
+      ? 0
+      : window.setInterval(() => {
+          ticks++;
+          setLabel(ticks % LABELS.length);
+        }, 3200);
+    const shrink = window.setTimeout(() => {
+      window.clearInterval(rotate);
+      setExpanded(false);
+    }, 10_000);
+    const onScroll = () => {
+      if (window.scrollY < 400) return;
+      window.clearInterval(rotate);
+      setExpanded(false);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.clearInterval(rotate);
+      window.clearTimeout(shrink);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [quiet]);
 
   return (
@@ -124,15 +141,21 @@ function ChatLauncher({ raised, quiet, onOpen }: { raised: boolean; quiet: boole
       type="button"
       onClick={onOpen}
       aria-label="Chat with our PC assistant"
+      title="Chat with our PC assistant"
       style={quiet ? { animationDelay: "0s" } : undefined}
-      className={`chat-launcher right-4 z-40 inline-flex items-center gap-2.5 rounded-full bg-[#141416] py-3 pr-5 pl-4 text-sm font-semibold text-white sm:right-5 sm:bottom-5 ${
-        raised ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(1rem+env(safe-area-inset-bottom))]"
+      className={`chat-launcher group right-4 z-40 inline-flex h-14 min-w-14 items-center justify-center rounded-full bg-[#141416] px-[18px] text-sm font-semibold text-white sm:right-6 ${
+        raised ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-6" : "bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6"
       }`}
     >
       <span className="text-accent">
         <TypingIcon />
       </span>
-      <span className="grid overflow-hidden" aria-hidden>
+      <span
+        aria-hidden
+        className={`grid overflow-hidden transition-[max-width,opacity,margin] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${
+          expanded ? "ml-2.5 max-w-[180px] opacity-100" : "ml-0 max-w-0 opacity-0 pointer-fine:group-hover:ml-2.5 pointer-fine:group-hover:max-w-[180px] pointer-fine:group-hover:opacity-100"
+        }`}
+      >
         {LABELS.map((text, i) => (
           <span
             key={text}
@@ -222,7 +245,7 @@ export function ChatWidget() {
       {open && (
         <section
           aria-label="Chat with Digibuggy"
-          className="menu-in fixed inset-0 z-50 flex flex-col bg-background sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[min(660px,calc(100svh-2.5rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border sm:shadow-[0_30px_80px_-24px_rgb(0_0_0/0.5)]"
+          className="menu-in fixed inset-0 z-50 flex flex-col bg-background sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(660px,calc(100svh-3rem))] sm:w-[400px] sm:overflow-hidden sm:rounded-3xl sm:border sm:border-border sm:shadow-[0_30px_80px_-24px_rgb(0_0_0/0.5)]"
         >
           <header className="flex items-center gap-3 border-b border-border px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
             <span className="grid size-9 place-items-center rounded-full bg-accent text-accent-ink">
