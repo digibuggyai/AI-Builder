@@ -37,6 +37,8 @@ type Product = {
   skuId: string | null;
   url: string | null;
   sheetPricePaise: number | null;
+  atlasPricePaise: number | null;
+  autoPricePaise: number | null;
   overridePricePaise: number | null;
   inStock: boolean;
   sheetUpdatedAt: string | null;
@@ -320,7 +322,8 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
 function Row({ product: p, onSave }: { product: Product; onSave: (id: number, price: number | null) => Promise<void> }) {
   const [value, setValue] = useState(p.overridePricePaise == null ? "" : String(p.overridePricePaise / 100));
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const live = p.overridePricePaise ?? p.sheetPricePaise;
+  const live = p.overridePricePaise ?? p.autoPricePaise;
+  const fromAtlas = p.overridePricePaise == null && p.atlasPricePaise != null;
 
   async function save() {
     const trimmed = value.replace(/[,\s₹]/g, "");
@@ -388,6 +391,7 @@ function Row({ product: p, onSave }: { product: Product; onSave: (id: number, pr
       <td className={`self-center text-right font-semibold tabular-nums md:px-4 md:py-3 ${live == null ? "text-error" : ""}`}>
         <span className="mr-1 text-xs font-normal text-dim md:hidden">On site</span>
         {live == null ? "No price" : rupees(live)}
+        {fromAtlas && <span className="ml-1.5 rounded-full bg-accent-tint px-1.5 py-0.5 align-middle text-[10px] font-semibold text-accent-text">Atlas</span>}
       </td>
     </tr>
   );

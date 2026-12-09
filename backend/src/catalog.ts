@@ -12,6 +12,10 @@ export type Extra = {
   inStock: boolean;
 };
 
+export const autoPricePaise = sql<number | null>`coalesce(${sheetProducts.atlasPricePaise}, case when ${sheetProducts.liveStatus} = 'ok' then ${sheetProducts.livePricePaise} else ${sheetProducts.sheetPricePaise} end)`;
+
+export const finalPricePaise = sql<number | null>`coalesce(${sheetProducts.overridePricePaise}, ${autoPricePaise})`;
+
 const columns = {
   id: sheetProducts.id,
   category: sheetProducts.category,
@@ -19,7 +23,7 @@ const columns = {
   name: sheetProducts.name,
   details: sheetProducts.details,
   skuId: sheetProducts.skuId,
-  pricePaise: sql<number | null>`coalesce(${sheetProducts.overridePricePaise}, case when ${sheetProducts.liveStatus} = 'ok' then ${sheetProducts.livePricePaise} else ${sheetProducts.sheetPricePaise} end)`,
+  pricePaise: finalPricePaise,
   inStock: sheetProducts.inStock,
 };
 

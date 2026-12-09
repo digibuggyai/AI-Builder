@@ -4,6 +4,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../context";
 import { sheetProducts, syncRuns } from "../db";
+import { autoPricePaise, finalPricePaise } from "../catalog";
+import { refreshAtlasPrices } from "../prices/atlas";
 import { refreshLivePrices } from "../prices/live";
 import { syncSheet } from "../sheet/sync";
 
@@ -23,7 +25,7 @@ adminRoutes.use("/admin/*", async (c, next) => {
   await next();
 });
 
-const effective = sql<number | null>`coalesce(${sheetProducts.overridePricePaise}, ${sheetProducts.sheetPricePaise})`;
+const effective = finalPricePaise;
 
 adminRoutes.get("/admin/summary", async (c) => {
   const rows = await db
@@ -70,6 +72,8 @@ adminRoutes.get("/admin/products", async (c) => {
       skuId: sheetProducts.skuId,
       url: sheetProducts.url,
       sheetPricePaise: sheetProducts.sheetPricePaise,
+      atlasPricePaise: sheetProducts.atlasPricePaise,
+      autoPricePaise,
       overridePricePaise: sheetProducts.overridePricePaise,
       inStock: sheetProducts.inStock,
       sheetUpdatedAt: sheetProducts.sheetUpdatedAt,
@@ -112,4 +116,9 @@ adminRoutes.post("/admin/sync", async (c) => {
 adminRoutes.post("/admin/prices", async (c) => {
   const result = await refreshLivePrices(db);
   return c.json(result);
+});
+
+adminRoutes.post("/admin/atlas", async (c) => {
+  const result = await refreshAtlasPrices(db);
+  return c.json(result, result.ok ? 200 : 502);
 });

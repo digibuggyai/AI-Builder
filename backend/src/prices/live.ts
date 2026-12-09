@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { type Db, sheetProducts } from "../db";
 
 export type LiveResult =
@@ -126,7 +126,14 @@ async function run(db: Db): Promise<PriceRunResult> {
       livePricePaise: sheetProducts.livePricePaise,
     })
     .from(sheetProducts)
-    .where(and(eq(sheetProducts.active, true), isNotNull(sheetProducts.mpn), or(isNotNull(sheetProducts.url), isNotNull(sheetProducts.backupUrl))));
+    .where(
+      and(
+        eq(sheetProducts.active, true),
+        isNull(sheetProducts.atlasPricePaise),
+        isNotNull(sheetProducts.mpn),
+        or(isNotNull(sheetProducts.url), isNotNull(sheetProducts.backupUrl)),
+      ),
+    );
 
   const result: PriceRunResult = { checked: 0, ok: 0, changed: 0, byStatus: {} };
   const blocked = new Set<string>();
