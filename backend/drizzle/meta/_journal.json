@@ -57,6 +57,13 @@
       "when": 1797341351662,
       "tag": "0007_calm_norrin_radd",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797343355030,
+      "tag": "0008_pink_speedball",
+      "breakpoints": true
     }
   ]
 }

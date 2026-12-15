@@ -13,7 +13,8 @@
     "db:check": "node scripts/check-connection.mjs",
     "db:seed": "tsx scripts/seed.ts",
     "sheet:sync": "tsx scripts/sync-sheet.ts",
-    "sheet:check": "tsx scripts/check-sheet.ts"
+    "sheet:check": "tsx scripts/check-sheet.ts",
+    "staff:add": "tsx scripts/staff-add.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.8",
@@ -24,11 +25,13 @@
     "exceljs": "^4.4.0",
     "hono": "^4.13.19",
     "postgres": "^4.1.1",
+    "qrcode": "^1.5.4",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "@types/qrcode": "^1.5.6",
     "drizzle-kit": "^0.31.11",
     "typescript": "^7.0.2"
   }

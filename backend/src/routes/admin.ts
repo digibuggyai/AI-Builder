@@ -1,25 +1,17 @@
-import { timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
+import { type StaffEnv, requireSignedIn } from "../auth/session";
 import { db } from "../context";
 import { QUOTE_STATUSES, quoteRequests, sheetProducts, syncRuns } from "../db";
 import { autoPricePaise, finalPricePaise } from "../catalog";
 import { syncSheet } from "../sheet/sync";
 
-export const adminRoutes = new Hono();
+export const adminRoutes = new Hono<StaffEnv>();
 
-function sameToken(given: string, expected: string) {
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
+adminRoutes.use("/admin/*", requireSignedIn);
 adminRoutes.use("/admin/*", async (c, next) => {
-  const expected = process.env.ADMIN_TOKEN;
-  if (!expected || expected.length < 12) return c.json({ error: "Admin is not set up. Add ADMIN_TOKEN (12+ characters) to the backend." }, 503);
-  const given = c.req.header("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  if (!sameToken(given, expected)) return c.json({ error: "Wrong admin password" }, 401);
+  if (c.get("staff").role !== "admin" && !c.req.path.startsWith("/admin/quotes")) return c.json({ error: "You do not have access to this." }, 403);
   await next();
 });
 

@@ -5,12 +5,14 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { db } from "./context";
 import { adminRoutes } from "./routes/admin";
+import { authRoutes } from "./routes/auth";
 import { buildRoutes } from "./routes/builds";
 import { chatRoutes } from "./routes/chat";
 import { importRoutes } from "./routes/import";
 import { partsRoutes } from "./routes/parts";
 import { quoteRoutes } from "./routes/quotes";
 import { recommendRoutes } from "./routes/recommend";
+import { staffRoutes } from "./routes/staff";
 import { startSheetSchedule } from "./sheet/sync";
 
 const app = new Hono();
@@ -26,6 +28,8 @@ app.route("/", buildRoutes);
 app.route("/", importRoutes);
 app.route("/", chatRoutes);
 app.route("/", quoteRoutes);
+app.route("/", authRoutes);
+app.route("/", staffRoutes);
 app.route("/", adminRoutes);
 
 const port = Number(process.env.PORT ?? 4000);

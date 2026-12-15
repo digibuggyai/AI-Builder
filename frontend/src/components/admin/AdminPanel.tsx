@@ -3,10 +3,11 @@
 import { AlertTriangle, ExternalLink, LogOut, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
-import { call, when } from "./api";
+import { Account } from "./Account";
+import { SESSION_EXPIRED, type Staff, call, readToken, saveToken, when } from "./api";
 import { QuoteRequests } from "./QuoteRequests";
-
-const TOKEN_KEY = "dgb-admin";
+import { StaffLogin } from "./StaffLogin";
+import { Team } from "./Team";
 
 const CATEGORIES = [
   { id: "cpu", label: "Processors" },
@@ -47,107 +48,93 @@ type Product = {
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const rupees = (paise: number | null) => (paise == null ? "—" : inr.format(paise / 100));
-function readToken() {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
+type Session = { token: string; user: Staff };
 
 export function AdminPanel() {
-  const [token, setToken] = useState("");
-  const [ready, setReady] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [expired, setExpired] = useState(false);
 
   useEffect(() => {
-    setToken(readToken());
-    setReady(true);
+    let alive = true;
+    const token = readToken();
+    const check = token ? call<{ user: Staff }>(token, "/auth/me").then(({ user }) => alive && setSession({ token, user })) : Promise.resolve();
+    check.catch(() => {}).finally(() => alive && setChecked(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onExpired = () => {
+      saveToken(null);
+      setSession(null);
+      setExpired(true);
+    };
+    window.addEventListener(SESSION_EXPIRED, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
+  }, []);
+
+  const signIn = useCallback((token: string, user: Staff) => {
+    saveToken(token);
+    setExpired(false);
+    setSession({ token, user });
   }, []);
 
   const logout = useCallback(() => {
-    try {
-      sessionStorage.removeItem(TOKEN_KEY);
-    } catch {}
-    setToken("");
+    saveToken(null);
+    setSession(null);
   }, []);
 
-  if (!ready) return null;
-  if (!token) return <Login onLogin={setToken} />;
-  return <AdminShell token={token} onLogout={logout} />;
+  if (!checked) return null;
+  if (!session) return <StaffLogin onSignedIn={signIn} expired={expired} />;
+  return <AdminShell session={session} onSession={signIn} onLogout={logout} />;
 }
 
-function AdminShell({ token, onLogout }: { token: string; onLogout: () => void }) {
-  const [view, setView] = useState<"quotes" | "prices">("quotes");
+type View = "quotes" | "prices" | "team" | "account";
+
+function AdminShell({ session, onSession, onLogout }: { session: Session; onSession: (token: string, user: Staff) => void; onLogout: () => void }) {
+  const { token, user } = session;
+  const isAdmin = user.role === "admin";
+  const [view, setView] = useState<View>("quotes");
+  const views: [View, string][] = isAdmin
+    ? [
+        ["quotes", "Quote requests"],
+        ["prices", "Prices and stock"],
+        ["team", "Team"],
+        ["account", "Account"],
+      ]
+    : [
+        ["quotes", "Quote requests"],
+        ["account", "Account"],
+      ];
+
   return (
     <div>
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-4">
-        <nav aria-label="Admin sections" className="flex rounded-lg border border-border bg-surface-2 p-0.5 text-sm">
-          {(
-            [
-              ["quotes", "Quote requests"],
-              ["prices", "Prices and stock"],
-            ] as const
-          ).map(([id, label]) => (
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4">
+        <nav aria-label="Admin sections" className="flex overflow-x-auto rounded-lg border border-border bg-surface-2 p-0.5 text-sm">
+          {views.map(([id, label]) => (
             <button
               key={id}
               onClick={() => setView(id)}
               aria-current={view === id ? "page" : undefined}
-              className={`rounded-md px-3 py-1.5 ${view === id ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-foreground"}`}
+              className={`shrink-0 rounded-md px-3 py-1.5 whitespace-nowrap ${view === id ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-foreground"}`}
             >
               {label}
             </button>
           ))}
         </nav>
-        <button onClick={onLogout} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-          <LogOut className="size-4" aria-hidden /> Sign out
-        </button>
+        <div className="flex items-center gap-4 text-sm">
+          <span className="hidden text-muted sm:inline">{user.name ?? user.email}</span>
+          <button onClick={onLogout} className="inline-flex items-center gap-1.5 text-muted hover:text-foreground">
+            <LogOut className="size-4" aria-hidden /> Sign out
+          </button>
+        </div>
       </div>
-      {view === "quotes" ? <QuoteRequests token={token} onLogout={onLogout} /> : <Dashboard token={token} onLogout={onLogout} />}
-    </div>
-  );
-}
-
-function Login({ onLogin }: { onLogin: (t: string) => void }) {
-  const [value, setValue] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await call(value, "/admin/summary");
-      try {
-        sessionStorage.setItem(TOKEN_KEY, value);
-      } catch {}
-      toast.success("Signed in");
-      onLogin(value);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign in");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="mx-auto max-w-sm px-4 py-24">
-      <h1 className="font-display text-2xl font-bold tracking-tight">Admin</h1>
-      <p className="mt-1 text-sm text-muted">Prices and stock from the parts sheet.</p>
-      <form onSubmit={submit} className="mt-6 space-y-3">
-        <input
-          type="password"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="Admin password"
-          autoComplete="current-password"
-          className="w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent"
-        />
-        {error && <p className="text-sm text-error">{error}</p>}
-        <button disabled={busy || !value} className="btn-primary w-full rounded-lg px-4 py-2.5 text-sm font-semibold">
-          {busy ? "Checking…" : "Sign in"}
-        </button>
-      </form>
+      {view === "quotes" && <QuoteRequests token={token} onLogout={onLogout} />}
+      {view === "prices" && isAdmin && <Dashboard token={token} onLogout={onLogout} />}
+      {view === "team" && isAdmin && <Team token={token} me={user} />}
+      {view === "account" && <Account token={token} user={user} onSession={onSession} onLogout={onLogout} />}
     </div>
   );
 }
