@@ -1,0 +1,1 @@
+ALTER TABLE "sheet_products" ADD COLUMN "specs" jsonb;

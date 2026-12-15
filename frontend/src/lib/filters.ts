@@ -28,8 +28,8 @@ const platformOf = (socket: string) => (socket.startsWith("AM") ? "AMD" : "Intel
 const availability: Facet = {
   id: "availability",
   label: "Availability",
-  get: (p) => (p.inStock ? "In stock" : "Pre-book"),
-  order: ["In stock", "Pre-book"],
+  get: (p) => (p.inStock ? "In stock" : "On demand"),
+  order: ["In stock", "On demand"],
 };
 const brand: Facet = { id: "brand", label: "Brand", get: (p) => p.brand };
 

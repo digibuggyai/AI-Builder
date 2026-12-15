@@ -52,8 +52,8 @@ const faqs = [
     a: `Assembly, testing and in-store service is ${formatINR(SITE.assemblyRupees)}. Every build comes with a ${SITE.warrantyYears}-year warranty.`,
   },
   {
-    q: "What does Pre-book mean?",
-    a: "The part isn't on our shelf today. We order it for you, and we'll tell you when it arrives before you pay.",
+    q: "What does On demand mean?",
+    a: "The part isn't in our store today. We order it for you, confirm the price when you ask, and tell you when it arrives before you pay.",
   },
   {
     q: "What is the minimum budget for a custom PC?",

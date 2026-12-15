@@ -465,7 +465,7 @@ function Option({
             <span
               className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${part.inStock ? "bg-ok-tint text-ok" : "bg-warn-tint text-warn"}`}
             >
-              {part.inStock ? "In stock" : "Pre-book"}
+              {part.inStock ? "In stock" : "On demand"}
             </span>
           )}
         </span>

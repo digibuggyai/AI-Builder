@@ -32,9 +32,13 @@ export function meetsNeeds(category: Category, part: AnyPart, useCase: UseCase):
   return true;
 }
 
-function fitsCleanly(build: Build, category: Category, part: AnyPart): boolean {
+const UNCONFIRMED_FIT = new Set(["verify-case-board", "verify-case-radiator"]);
+
+function fitsCleanly(build: Build, category: Category, part: AnyPart, confirmedOnly = false): boolean {
   const next = { ...build, [category]: part } as Build;
-  return !checkBuild(next).some((issue) => issue.level !== "info" && issue.parts.includes(category));
+  return !checkBuild(next).some(
+    (issue) => (issue.level !== "info" || (confirmedOnly && UNCONFIRMED_FIT.has(issue.code))) && issue.parts.includes(category),
+  );
 }
 
 const ENTRY_CHIPSETS = /^(H310|H510|H610|H810|A320|A520|A620|B450)$/;
@@ -55,7 +59,7 @@ function suitsBuild(category: Category, part: AnyPart, build: Build): boolean {
 
 function cheapestClean(catalog: Catalog, build: Build, category: Category, useCase: UseCase, prebook: boolean): AnyPart | undefined {
   const fitting = buyable(catalog[category] as AnyPart[], prebook)
-    .filter((p) => meetsNeeds(category, p, useCase) && fitsCleanly(build, category, p))
+    .filter((p) => meetsNeeds(category, p, useCase) && fitsCleanly(build, category, p, true))
     .sort((a, b) => a.priceRupees! - b.priceRupees!);
   return fitting.find((p) => suitsBuild(category, p, build)) ?? fitting[0];
 }

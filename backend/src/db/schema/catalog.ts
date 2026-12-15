@@ -1,4 +1,5 @@
-import { boolean, index, integer, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import type { Specs } from "../../sheet/read";
 
 export const sheetProducts = pgTable(
   "sheet_products",
@@ -28,6 +29,7 @@ export const sheetProducts = pgTable(
     sheetColor: text("sheet_color"),
     sheetNotes: text("sheet_notes"),
     sheetUpdatedAt: timestamp("sheet_updated_at"),
+    specs: jsonb("specs").$type<Specs>(),
     active: boolean("active").notNull().default(true),
     lastSeenAt: timestamp("last_seen_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

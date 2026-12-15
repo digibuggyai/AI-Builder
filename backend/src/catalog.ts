@@ -12,7 +12,7 @@ export type Extra = {
   inStock: boolean;
 };
 
-export const autoPricePaise = sql<number | null>`coalesce(${sheetProducts.atlasPricePaise}, case when ${sheetProducts.liveStatus} = 'ok' then ${sheetProducts.livePricePaise} else ${sheetProducts.sheetPricePaise} end)`;
+export const autoPricePaise = sql<number | null>`${sheetProducts.sheetPricePaise}`;
 
 export const finalPricePaise = sql<number | null>`coalesce(${sheetProducts.overridePricePaise}, ${autoPricePaise})`;
 
@@ -25,6 +25,7 @@ const columns = {
   skuId: sheetProducts.skuId,
   pricePaise: finalPricePaise,
   inStock: sheetProducts.inStock,
+  specs: sheetProducts.specs,
 };
 
 export async function loadCatalog(db: Db): Promise<Catalog> {

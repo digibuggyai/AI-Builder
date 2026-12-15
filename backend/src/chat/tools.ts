@@ -89,7 +89,7 @@ export const TOOLS: ToolDefinition[] = [
           category: { type: "string", enum: [...CATEGORIES] },
           query: nullable("string", "Words that must appear in the name, like 'RTX 5060' or '7700X'. Null for any."),
           max_price_rupees: nullable("integer", "Highest price in rupees. Null for no limit."),
-          in_stock_only: { type: "boolean", description: "True to skip parts that need pre-booking." },
+          in_stock_only: { type: "boolean", description: "True to skip parts that are on demand (out of stock)." },
           sort: { type: "string", enum: ["cheapest", "priciest"] },
         },
       },

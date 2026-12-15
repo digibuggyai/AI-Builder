@@ -23,7 +23,7 @@ const CATEGORIES = [
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "missing", label: "No price" },
-  { id: "prebook", label: "Pre-book" },
+  { id: "prebook", label: "On demand" },
   { id: "override", label: "Set by admin" },
 ] as const;
 
@@ -37,7 +37,6 @@ type Product = {
   skuId: string | null;
   url: string | null;
   sheetPricePaise: number | null;
-  atlasPricePaise: number | null;
   autoPricePaise: number | null;
   overridePricePaise: number | null;
   inStock: boolean;
@@ -323,7 +322,6 @@ function Row({ product: p, onSave }: { product: Product; onSave: (id: number, pr
   const [value, setValue] = useState(p.overridePricePaise == null ? "" : String(p.overridePricePaise / 100));
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const live = p.overridePricePaise ?? p.autoPricePaise;
-  const fromAtlas = p.overridePricePaise == null && p.atlasPricePaise != null;
 
   async function save() {
     const trimmed = value.replace(/[,\s₹]/g, "");
@@ -360,7 +358,7 @@ function Row({ product: p, onSave }: { product: Product; onSave: (id: number, pr
         <span
           className={`rounded-full px-2 py-0.5 text-xs font-medium ${p.inStock ? "bg-ok-tint text-ok" : "bg-surface-2 text-muted"}`}
         >
-          {p.inStock ? "In stock" : "Pre-book"}
+          {p.inStock ? "In stock" : "On demand"}
         </span>
       </td>
       <td className="text-right tabular-nums text-muted md:px-4 md:py-3">
@@ -391,7 +389,6 @@ function Row({ product: p, onSave }: { product: Product; onSave: (id: number, pr
       <td className={`self-center text-right font-semibold tabular-nums md:px-4 md:py-3 ${live == null ? "text-error" : ""}`}>
         <span className="mr-1 text-xs font-normal text-dim md:hidden">On site</span>
         {live == null ? "No price" : rupees(live)}
-        {fromAtlas && <span className="ml-1.5 rounded-full bg-accent-tint px-1.5 py-0.5 align-middle text-[10px] font-semibold text-accent-text">Atlas</span>}
       </td>
     </tr>
   );

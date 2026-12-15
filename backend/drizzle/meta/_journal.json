@@ -43,6 +43,13 @@
       "when": 1796804081443,
       "tag": "0005_dark_bulldozer",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797340057864,
+      "tag": "0006_bitter_living_mummy",
+      "breakpoints": true
     }
   ]
 }

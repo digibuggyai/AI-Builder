@@ -18,7 +18,7 @@ Digibuggy AI PC Builder (also called the Digibuggy PC Builder) is a free AI PC b
 - Warranty: ${SITE.warrantyYears} years on every build.
 - Assembly, testing and in-store service: ₹${SITE.assemblyRupees.toLocaleString("en-IN")}.
 - Minimum build budget: ₹1,10,000 (PC only).
-- Prices are in Indian rupees, checked against live retail listings by SKU. Parts are marked In stock or Pre-book.
+- Prices are in Indian rupees, from our store price list. Parts are marked In stock or On demand.
 - Every build is checked for CPU socket, memory type, cooler fit and heat, GPU and radiator clearance, board size and power supply headroom.
 
 ## Pages

@@ -103,7 +103,7 @@ async function Quote({ searchParams }: { searchParams: Search }) {
                   <td className="py-3 pr-3">
                     <p className="font-medium">{part.name}</p>
                     <p className="mt-0.5 text-xs text-muted">{specChips(c, part).join(" · ")}</p>
-                    <p className={`mt-0.5 text-xs font-medium ${part.inStock ? "text-ok" : "text-warn"}`}>{part.inStock ? "In stock" : "Pre-book"}</p>
+                    <p className={`mt-0.5 text-xs font-medium ${part.inStock ? "text-ok" : "text-warn"}`}>{part.inStock ? "In stock" : "On demand"}</p>
                   </td>
                   <td className="py-3 text-right whitespace-nowrap tabular-nums">{formatINR(part.priceRupees)}</td>
                 </tr>

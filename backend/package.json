@@ -12,9 +12,8 @@
     "db:studio": "drizzle-kit studio",
     "db:check": "node scripts/check-connection.mjs",
     "db:seed": "tsx scripts/seed.ts",
-    "prices:sync": "tsx scripts/sync-prices.ts",
     "sheet:sync": "tsx scripts/sync-sheet.ts",
-    "atlas:sync": "tsx scripts/sync-atlas.ts"
+    "sheet:check": "tsx scripts/check-sheet.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.8",
@@ -24,7 +23,6 @@
     "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",
     "hono": "^4.13.19",
-    "mongodb": "^7.10.0",
     "postgres": "^4.1.1",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"

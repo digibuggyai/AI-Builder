@@ -1,4 +1,5 @@
 import type { Case, Category, Cooler, Cpu, FormFactor, Gpu, MemoryType, Monitor, Motherboard, PartBase, Psu, Ram, Storage } from "@pcb/shared";
+import type { Specs } from "./read";
 
 export type SheetRow = {
   id: number;
@@ -9,7 +10,48 @@ export type SheetRow = {
   skuId: string | null;
   pricePaise: number | null;
   inStock: boolean;
+  specs?: Specs | null;
 };
+
+type S = Specs | null | undefined;
+
+const num = (s: S, key: string): number | null => (typeof s?.[key] === "number" ? (s[key] as number) : null);
+const str = (s: S, key: string): string | null => (typeof s?.[key] === "string" ? (s[key] as string) : null);
+const flag = (s: S, key: string): boolean | null => (typeof s?.[key] === "boolean" ? (s[key] as boolean) : null);
+const strs = (s: S, key: string): string[] | null => {
+  const v = s?.[key];
+  return Array.isArray(v) && v.length ? v.map(String) : null;
+};
+const nums = (s: S, key: string): number[] | null => {
+  const v = s?.[key];
+  return Array.isArray(v) && v.length ? v.map(Number).filter(Number.isFinite) : null;
+};
+
+function socketOf(raw: string | null): string | null {
+  if (!raw) return null;
+  const s = raw.toUpperCase().replace(/\s+/g, "").replace(/^FC/, "");
+  return s || null;
+}
+
+function memoryOf(raw: string | null): MemoryType | null {
+  if (!raw) return null;
+  return /DDR5/i.test(raw) ? "DDR5" : /DDR4/i.test(raw) ? "DDR4" : null;
+}
+
+function formFactorOf(raw: string): FormFactor | null {
+  const up = raw.toUpperCase();
+  if (/E-?ATX/.test(up)) return "E-ATX";
+  if (/ITX/.test(up)) return "Mini-ITX";
+  if (/M(?:ICRO)?[\s-]?ATX/.test(up)) return "Micro-ATX";
+  if (/ATX/.test(up)) return "ATX";
+  return null;
+}
+
+function memoryForSocket(socket: string): MemoryType[] {
+  if (socket === "AM5" || socket === "LGA1851") return ["DDR5"];
+  if (socket === "AM4" || socket === "LGA1200" || socket === "LGA1151") return ["DDR4"];
+  return ["DDR4", "DDR5"];
+}
 
 const BRANDS: [RegExp, string][] = [
   [/\bg\.?\s?skill\b|\bgskill\b/i, "G.Skill"],
@@ -118,6 +160,7 @@ const CPU_TABLE: Record<string, CpuSpec> = {
   "14900K": [24, 32, 3.2, 6.0, 125, true, 5],
   "14900KF": [24, 32, 3.2, 6.0, 125, false, 5],
   "14900KS": [24, 32, 3.2, 6.2, 150, true, 5],
+  "225": [10, 10, 3.3, 4.9, 65, true, 5],
   "225F": [10, 10, 3.3, 4.9, 65, false, 5],
   "245K": [14, 14, 4.2, 5.2, 125, true, 5],
   "245KF": [14, 14, 4.2, 5.2, 125, false, 5],
@@ -129,40 +172,41 @@ const CPU_TABLE: Record<string, CpuSpec> = {
   "285K": [24, 24, 3.7, 5.7, 125, true, 5],
 };
 
-function cpuSocket(model: string, amd: boolean): { socket: string; memory: MemoryType[] } {
-  if (amd) {
-    const gen = Number(model[0]);
-    return gen >= 7 ? { socket: "AM5", memory: ["DDR5"] } : { socket: "AM4", memory: ["DDR4"] };
-  }
-  if (/^(225|245|250|265|270|285)/.test(model)) return { socket: "LGA1851", memory: ["DDR5"] };
-  if (/^1[01]\d{3}/.test(model)) return { socket: "LGA1200", memory: ["DDR4"] };
-  return { socket: "LGA1700", memory: ["DDR4", "DDR5"] };
+function cpuSocket(model: string, amd: boolean): string {
+  if (amd) return Number(model[0]) >= 7 ? "AM5" : "AM4";
+  if (/^(225|245|250|265|270|285)/.test(model)) return "LGA1851";
+  if (/^1[01]\d{3}/.test(model)) return "LGA1200";
+  return "LGA1700";
 }
 
-function toCpu(base: PartBase, raw: string): Cpu | null {
-  const amd = /ryzen|amd/i.test(raw);
+function toCpu(base: PartBase, raw: string, s: S): Cpu | null {
+  const amd = /ryzen|amd/i.test(`${raw} ${str(s, "brand") ?? ""}`);
   const up = raw.toUpperCase().replace(/[-_]/g, " ");
   const m = amd
     ? up.match(/RYZEN \d\s+(\d{4}[A-Z0-9]*)/)
     : up.match(/(?:I[3579]\s*)(\d{4,5}[A-Z]*)|ULTRA \d\s+(\d{3}[A-Z]*(?: PLUS)?)/);
   const model = m ? (m[1] ?? m[2])!.trim() : null;
   const spec = model ? CPU_TABLE[model] : undefined;
-  if (!model || !spec) return null;
-  const [cores, threads, b, boost, tdp, igpu, pcie] = spec;
-  const { socket, memory } = cpuSocket(model, amd);
+  const socket = socketOf(str(s, "socket")) ?? (model ? cpuSocket(model, amd) : null);
+  const cores = num(s, "cores") ?? spec?.[0];
+  const tdpW = num(s, "tdpW") ?? spec?.[4];
+  if (!socket || cores == null || tdpW == null) return null;
+  const memoryTypes = strs(s, "memoryTypes")?.map(memoryOf).filter((x): x is MemoryType => x != null) ?? [];
+  const baseClock = num(s, "baseClockGhz") ?? spec?.[2];
+  const boost = num(s, "boostClockGhz") ?? spec?.[3];
   return {
     ...base,
     brand: amd ? "AMD" : "Intel",
     socket,
     cores,
-    threads,
-    baseClockGhz: b.toFixed(1),
-    boostClockGhz: boost.toFixed(1),
-    tdpW: tdp,
-    memoryTypes: memory,
-    maxMemorySpeedMts: null,
-    hasIntegratedGraphics: igpu,
-    pcieVersion: pcie,
+    threads: num(s, "threads") ?? spec?.[1] ?? cores,
+    baseClockGhz: baseClock == null ? null : baseClock.toFixed(1),
+    boostClockGhz: boost == null ? null : boost.toFixed(1),
+    tdpW,
+    memoryTypes: memoryTypes.length ? memoryTypes : memoryForSocket(socket),
+    maxMemorySpeedMts: num(s, "maxMemorySpeedMts"),
+    hasIntegratedGraphics: flag(s, "hasIntegratedGraphics") ?? spec?.[5] ?? false,
+    pcieVersion: num(s, "pcieVersion") ?? spec?.[6] ?? 4,
   };
 }
 
@@ -184,25 +228,32 @@ const GPU_TABLE: [RegExp, string, number, number][] = [
   [/RX ?7600/, "RX 7600", 165, 550],
 ];
 
-function toGpu(base: PartBase, raw: string): Gpu | null {
+function toGpu(base: PartBase, raw: string, s: S): Gpu | null {
   const up = raw.toUpperCase().replace(/[-_]/g, " ");
-  const hit = GPU_TABLE.find(([re]) => re.test(up));
-  if (!hit) return null;
-  const [, chipset, tdp, psu] = hit;
-  const vram = up.match(/\b(\d{1,2}) ?G(?:B)?\b/);
-  const amd = chipset.startsWith("RX");
+  const vramFromName = up.match(/\b(\d{1,2}) ?G(?:B)?\b/);
+  const sheetChip = str(s, "chipset")?.toUpperCase().replace(/[-_]/g, " ");
+  const vramGb = num(s, "vramGb") ?? (vramFromName ? Number(vramFromName[1]) : null);
+  const probe = sheetChip ? `${sheetChip} ${vramGb ?? ""}G` : up;
+  const hit = GPU_TABLE.find(([re]) => re.test(probe)) ?? GPU_TABLE.find(([re]) => re.test(up));
+  const tdpW = num(s, "tdpW") ?? hit?.[2];
+  const recommendedPsuW = num(s, "recommendedPsuW") ?? hit?.[3];
+  const chipset = hit?.[1] ?? str(s, "chipset");
+  if (!chipset || tdpW == null || recommendedPsuW == null) return null;
+  const maker = str(s, "chipMaker")?.toUpperCase();
+  const chipMaker: Gpu["chipMaker"] =
+    maker === "AMD" ? "AMD" : maker === "INTEL" ? "Intel" : maker === "NVIDIA" ? "NVIDIA" : /^RX|RADEON/i.test(chipset) ? "AMD" : /^ARC/i.test(chipset) ? "Intel" : "NVIDIA";
   return {
     ...base,
     brand: /^(?:RTX|RX|GTX|AMD|NVIDIA|GEFORCE|RADEON)/i.test(base.brand) ? "Other" : base.brand,
-    chipMaker: amd ? "AMD" : "NVIDIA",
+    chipMaker,
     chipset,
-    vramGb: vram ? Number(vram[1]) : chipset === "RTX 5070" ? 12 : 8,
-    lengthMm: null,
-    slotWidth: null,
-    tdpW: tdp,
-    recommendedPsuW: psu,
-    powerConnectors: null,
-    pcieVersion: /RTX ?50|RX ?90/.test(up) ? 5 : 4,
+    vramGb: vramGb ?? (chipset === "RTX 5070" ? 12 : 8),
+    lengthMm: num(s, "lengthMm"),
+    slotWidth: str(s, "slotWidth"),
+    tdpW,
+    recommendedPsuW,
+    powerConnectors: str(s, "powerConnectors"),
+    pcieVersion: num(s, "pcieVersion") ?? (/RTX ?50|RX ?90/.test(`${up} ${chipset.toUpperCase()}`) ? 5 : 4),
   };
 }
 
@@ -215,140 +266,178 @@ const CHIPSET_SOCKET: [RegExp, string][] = [
   [/^(H310|B360|H370|Z370|Z390|B250|H270|Z270|Q270|Q370)/, "LGA1151"],
 ];
 
-function toMotherboard(base: PartBase, raw: string): Motherboard | null {
+function toMotherboard(base: PartBase, raw: string, s: S): Motherboard | null {
   const up = raw.toUpperCase();
   const m = up.match(/\b([ABHXZQ]\d{3})[ES]?(M|I)?(?=[\s\-/]|$)/);
-  if (!m) return null;
-  const chipset = m[1]!;
-  const socket = CHIPSET_SOCKET.find(([re]) => re.test(chipset))?.[1];
-  if (!socket) return null;
+  const chipset = str(s, "chipset")?.toUpperCase() ?? m?.[1] ?? null;
+  const socket = socketOf(str(s, "socket")) ?? (chipset ? CHIPSET_SOCKET.find(([re]) => re.test(chipset))?.[1] ?? null : null);
+  if (!chipset || !socket) return null;
   const memoryType: MemoryType =
-    socket === "AM4" || socket === "LGA1200" || socket === "LGA1151" ? "DDR4" : socket === "LGA1700" ? (/DDR4/.test(up) ? "DDR4" : "DDR5") : "DDR5";
-  const formFactor: FormFactor = /\bE-?ATX\b/.test(up)
-    ? "E-ATX"
-    : /\bITX\b/.test(up) || m[2] === "I"
-      ? "Mini-ITX"
-      : /\bM-?ATX\b|MICRO/.test(up) || m[2] === "M"
-        ? "Micro-ATX"
-        : "ATX";
+    memoryOf(str(s, "memoryType")) ??
+    (socket === "AM4" || socket === "LGA1200" || socket === "LGA1151" ? "DDR4" : socket === "LGA1700" ? (/DDR4/.test(up) ? "DDR4" : "DDR5") : "DDR5");
+  const sheetForm = str(s, "formFactor");
+  const formFactor: FormFactor =
+    (sheetForm ? formFactorOf(sheetForm) : null) ??
+    (/\bE-?ATX\b/.test(up)
+      ? "E-ATX"
+      : /\bITX\b/.test(up) || m?.[2] === "I"
+        ? "Mini-ITX"
+        : /\bM-?ATX\b|MICRO/.test(up) || m?.[2] === "M"
+          ? "Micro-ATX"
+          : "ATX");
   return {
     ...base,
     socket,
-    chipset: chipset,
+    chipset,
     formFactor,
     memoryType,
-    ramSlots: formFactor === "Mini-ITX" ? 2 : null,
-    maxRamGb: null,
-    maxRamSpeedMts: null,
-    m2Slots: null,
-    sataPorts: null,
-    pcieVersion: null,
-    hasWifi: /WI-?FI|WIFI/.test(up),
+    ramSlots: num(s, "ramSlots") ?? (formFactor === "Mini-ITX" ? 2 : null),
+    maxRamGb: num(s, "maxRamGb"),
+    maxRamSpeedMts: num(s, "maxRamSpeedMts"),
+    m2Slots: num(s, "m2Slots"),
+    sataPorts: num(s, "sataPorts"),
+    pcieVersion: num(s, "pcieVersion"),
+    hasWifi: flag(s, "hasWifi") ?? /WI-?FI|WIFI/.test(up),
   };
 }
 
-function toRam(base: PartBase, raw: string): Ram | null {
+function toRam(base: PartBase, raw: string, s: S): Ram | null {
   const up = raw.toUpperCase();
   if (/\bLT\b|SO-?DIMM|LAPTOP|NOTEBOOK/.test(up)) return null;
   const kit = up.match(/(\d)\s*X\s*(\d{1,3})\s*GB|(\d{1,3})\s*GB?\s*X\s*(\d)|\((\d{1,3})\s*X\s*(\d)\)/);
   const total = up.match(/(\d{1,3})\s*GB/);
   const speed = up.match(/(?<![\d.])(2[1-9]\d{2}|[3-9]\d{3})\s*(?:MHZ|MT\/S)/) ?? up.match(/(?<![\dA-Z.])(2[1-9]\d{2}|[3-9]\d{3})(?!\d)/);
-  if (!total || !speed) return null;
   let modules = 1;
-  let capacity = Number(total[1]);
+  let capacity = total ? Number(total[1]) : null;
   if (kit) {
-    if (kit[1]) {
-      modules = Number(kit[1]);
-      capacity = modules * Number(kit[2]);
-    } else if (kit[3]) {
-      modules = Number(kit[4]);
-      capacity = Math.max(capacity, modules * Number(kit[3]));
-    } else if (kit[5]) {
-      modules = Number(kit[6]);
-      capacity = Math.max(capacity, modules * Number(kit[5]));
-    }
+    const [count, each] = kit[1] ? [kit[1], kit[2]] : kit[3] ? [kit[4], kit[3]] : [kit[6], kit[5]];
+    modules = Number(count);
+    capacity = Math.max(capacity ?? 0, modules * Number(each));
   }
-  const speedMts = Number(speed[1]);
-  const type: MemoryType = /DDR4/.test(up) ? "DDR4" : /DDR5/.test(up) ? "DDR5" : speedMts <= 4000 ? "DDR4" : "DDR5";
+  const capacityGb = num(s, "capacityGb") ?? capacity;
+  const speedMts = num(s, "speedMts") ?? (speed ? Number(speed[1]) : null);
+  if (capacityGb == null || speedMts == null) return null;
+  const memoryType: MemoryType = memoryOf(str(s, "memoryType")) ?? (/DDR4/.test(up) ? "DDR4" : /DDR5/.test(up) ? "DDR5" : speedMts <= 4000 ? "DDR4" : "DDR5");
   const cl = up.match(/\bCL ?(\d{2})\b/);
   return {
     ...base,
-    memoryType: type,
-    modules,
-    capacityGb: capacity,
+    memoryType,
+    modules: num(s, "modules") ?? modules,
+    capacityGb,
     speedMts,
-    casLatency: cl ? Number(cl[1]) : null,
-    heightMm: null,
-    rgb: /RGB/.test(up),
+    casLatency: num(s, "casLatency") ?? (cl ? Number(cl[1]) : null),
+    heightMm: num(s, "heightMm"),
+    rgb: flag(s, "rgb") ?? /RGB/.test(up),
   };
 }
 
-function toStorage(base: PartBase, raw: string): Storage | null {
+function toStorage(base: PartBase, raw: string, s: S): Storage | null {
   const up = raw.toUpperCase();
   if (/EXTERNAL|PORTABLE|\bEXT\b|\bX9\b|\bX10\b/.test(up)) return null;
   const cap = up.match(/(\d+(?:\.\d+)?)\s*(TB|GB)/);
-  if (!cap) return null;
-  const capacityGb = Math.round(Number(cap[1]) * (cap[2] === "TB" ? 1000 : 1));
+  const capacityGb = num(s, "capacityGb") ?? (cap ? Math.round(Number(cap[1]) * (cap[2] === "TB" ? 1000 : 1)) : null);
+  if (capacityGb == null) return null;
   const gen = up.match(/GEN ?(\d)/);
-  const nvme = /NVME|M\.2|GEN ?\d|990|9100|SN\d{4}|P3|P310|P510|T700|E100|S60|S70|MP\d{3}|980B/.test(up);
-  const hdd = /\bHDD\b|BARRACUDA|\bRPM\b/.test(up);
+  const sheetType = `${str(s, "storageType") ?? ""} ${str(s, "interface") ?? ""}`.toUpperCase();
+  const type: Storage["type"] = /HDD|HARD/.test(sheetType)
+    ? "HDD"
+    : /NVME/.test(sheetType)
+      ? "NVMe"
+      : /SATA/.test(sheetType)
+        ? "SATA SSD"
+        : /\bHDD\b|BARRACUDA|\bRPM\b/.test(up)
+          ? "HDD"
+          : /NVME|M\.2|GEN ?\d|990|9100|SN\d{4}|P3|P310|P510|T700|E100|S60|S70|MP\d{3}|980B/.test(up)
+            ? "NVMe"
+            : "SATA SSD";
   return {
     ...base,
-    type: hdd ? "HDD" : nvme ? "NVMe" : "SATA SSD",
+    type,
     capacityGb,
-    pcieVersion: gen ? Number(gen[1]) : null,
-    readMbps: null,
-    writeMbps: null,
+    pcieVersion: num(s, "pcieVersion") ?? (gen ? Number(gen[1]) : null),
+    readMbps: num(s, "readMbps"),
+    writeMbps: num(s, "writeMbps"),
   };
 }
 
-function toPsu(base: PartBase, raw: string): Psu | null {
+function efficiencyOf(raw: string): string {
+  const up = raw.toUpperCase();
+  if (/TITANIUM/.test(up)) return "80+ Titanium";
+  if (/PLATINUM/.test(up)) return "80+ Platinum";
+  if (/GOLD/.test(up)) return "80+ Gold";
+  if (/SILVER/.test(up)) return "80+ Silver";
+  if (/BRONZE/.test(up)) return "80+ Bronze";
+  if (/80 ?(PLUS|\+)|WHITE/.test(up)) return "80+";
+  return "Standard";
+}
+
+function toPsu(base: PartBase, raw: string, s: S): Psu | null {
   const up = raw.toUpperCase();
   const w =
     up.match(/(\d{3,4})\s*(?:W\b|WATT)/) ??
     up.match(/\b(?:CX|RM|HX|SF|AX|WS|PN|PL|PX|C|ECO|V|AI|A)(\d{3,4})(?:[A-Z]{0,2})?\b/);
-  if (!w) return null;
-  const wattage = Number(w[1]);
-  if (wattage < 300 || wattage > 3000) return null;
-  const efficiency = /TITANIUM/.test(up)
-    ? "80+ Titanium"
-    : /PLATINUM|\d{3,4}P\b|\bP5\b/.test(up)
-      ? "80+ Platinum"
-      : /GOLD|\d{3,4}G[LN]?\b|PX\d{3,4}G/.test(up)
-        ? "80+ Gold"
-        : /BRONZE|\d{3,4}BN\b/.test(up)
-          ? "80+ Bronze"
-          : "Standard";
+  const wattage = num(s, "wattage") ?? (w ? Number(w[1]) : null);
+  if (wattage == null || wattage < 300 || wattage > 3000) return null;
+  const sheetEff = str(s, "efficiency");
+  const efficiency = sheetEff
+    ? efficiencyOf(sheetEff)
+    : /TITANIUM/.test(up)
+      ? "80+ Titanium"
+      : /PLATINUM|\d{3,4}P\b|\bP5\b/.test(up)
+        ? "80+ Platinum"
+        : /GOLD|\d{3,4}G[LN]?\b|PX\d{3,4}G/.test(up)
+          ? "80+ Gold"
+          : /BRONZE|\d{3,4}BN\b/.test(up)
+            ? "80+ Bronze"
+            : "Standard";
+  const sheetModular = str(s, "modular")?.toUpperCase() ?? "";
+  const modular: Psu["modular"] = /SEMI/.test(sheetModular)
+    ? "Semi"
+    : /NON/.test(sheetModular)
+      ? "Non"
+      : /FULL|MODULAR/.test(sheetModular)
+        ? "Full"
+        : /SEMI/.test(up)
+          ? "Semi"
+          : /MODULAR/.test(up)
+            ? "Full"
+            : null;
+  const sheetForm = str(s, "formFactor")?.toUpperCase();
   return {
     ...base,
     wattage,
     efficiency,
-    modular: /SEMI/.test(up) ? "Semi" : /MODULAR/.test(up) ? "Full" : null,
-    formFactor: /\bSFX\b|\bSF\d{3,4}\b/.test(up) ? "SFX" : "ATX",
-    has12v2x6: /ATX ?3\.[01]|PCIE ?5/.test(up),
+    modular,
+    formFactor: sheetForm ? (/SFX/.test(sheetForm) ? "SFX" : "ATX") : /\bSFX\b|\bSF\d{3,4}\b/.test(up) ? "SFX" : "ATX",
+    has12v2x6: flag(s, "has12v2x6") ?? /ATX ?3\.[01]|PCIE ?5/.test(up),
   };
 }
 
 const MODERN_SOCKETS = ["AM4", "AM5", "LGA1700", "LGA1851", "LGA1200"];
 
-function toCooler(base: PartBase, raw: string): Cooler | null {
+function toCooler(base: PartBase, raw: string, s: S): Cooler | null {
   const up = raw.toUpperCase();
   if (/SP5|WORK ?STATION/.test(up)) return null;
-  const liquid = /LIQUID|\bAIO\b|CORELIQUID|NAUTILUS|VORTEX|MYSTIQUE|\bL[EMT]\d{3}\b/.test(up);
+  const sheetType = str(s, "coolerType")?.toUpperCase();
+  const liquid = sheetType
+    ? /LIQUID|AIO|WATER/.test(sheetType)
+    : /LIQUID|\bAIO\b|CORELIQUID|NAUTILUS|VORTEX|MYSTIQUE|\bL[EMT]\d{3}\b/.test(up);
   const rad = up.match(/\b(120|240|280|360|420)(?:\s*MM)?\b/);
+  const sockets = strs(s, "sockets")?.map(socketOf).filter((x): x is string => x != null);
   return {
     ...base,
     type: liquid ? "Liquid" : "Air",
-    sockets: MODERN_SOCKETS,
-    tdpRatingW: null,
-    heightMm: null,
-    radiatorMm: liquid && rad ? Number(rad[1]) : null,
+    sockets: sockets?.length ? sockets : MODERN_SOCKETS,
+    tdpRatingW: num(s, "tdpRatingW"),
+    heightMm: liquid ? null : num(s, "heightMm"),
+    radiatorMm: liquid ? (num(s, "radiatorMm") ?? (rad ? Number(rad[1]) : null)) : null,
   };
 }
 
-function toCase(base: PartBase, raw: string): Case {
+function toCase(base: PartBase, raw: string, s: S): Case {
   const up = raw.toUpperCase();
-  const support: FormFactor[] | null = /\bE-?ATX\b/.test(up)
+  const fromSheet = strs(s, "motherboardSupport")?.map(formFactorOf).filter((x): x is FormFactor => x != null);
+  const guess: FormFactor[] | null = /\bE-?ATX\b/.test(up)
     ? ["E-ATX", "ATX", "Micro-ATX", "Mini-ITX"]
     : /\bM-?ITX\b|\bMINI-?ITX\b/.test(up)
       ? ["Mini-ITX"]
@@ -357,16 +446,17 @@ function toCase(base: PartBase, raw: string): Case {
         : /\bATX\b/.test(up)
           ? ["ATX", "Micro-ATX", "Mini-ITX"]
           : null;
-  const color = /WHITE|SNOW/.test(up) ? "White" : /BLACK/.test(up) ? "Black" : /GR[AE]Y|TITANIUM|SILVER/.test(up) ? "Grey" : null;
+  const psuSheet = strs(s, "psuSupport")?.map((p) => (/SFX/i.test(p) ? "SFX" : "ATX") as "ATX" | "SFX");
+  const color = str(s, "color") ?? (/WHITE|SNOW/.test(up) ? "White" : /BLACK/.test(up) ? "Black" : /GR[AE]Y|TITANIUM|SILVER/.test(up) ? "Grey" : null);
   return {
     ...base,
-    motherboardSupport: support,
-    psuSupport: /\bSFX\b/.test(up) && !/\bATX\b/.test(up) ? ["SFX"] : ["ATX", "SFX"],
-    maxGpuLengthMm: null,
-    maxCoolerHeightMm: null,
-    radiatorSupportMm: null,
-    drives25: 0,
-    drives35: 0,
+    motherboardSupport: fromSheet?.length ? fromSheet : guess,
+    psuSupport: psuSheet?.length ? [...new Set(psuSheet)] : /\bSFX\b/.test(up) && !/\bATX\b/.test(up) ? ["SFX"] : ["ATX", "SFX"],
+    maxGpuLengthMm: num(s, "maxGpuLengthMm"),
+    maxCoolerHeightMm: num(s, "maxCoolerHeightMm"),
+    radiatorSupportMm: nums(s, "radiatorSupportMm"),
+    drives25: num(s, "drives25") ?? 0,
+    drives35: num(s, "drives35") ?? 0,
     color,
   };
 }
@@ -381,35 +471,39 @@ const RESOLUTIONS: [RegExp, number, number][] = [
   [/5K/, 5120, 2880],
 ];
 
-function toMonitor(base: PartBase, raw: string, details: string | null): Monitor {
+function toMonitor(base: PartBase, raw: string, details: string | null, s: S): Monitor {
   const up = `${raw} ${details ?? ""}`.toUpperCase();
   const size = up.match(/(\d{2}(?:\.\d)?)\s*(?:"|″|INCH|”)/) ?? up.match(/(\d{2}(?:\.\d)?)\s*\(/);
   const res = RESOLUTIONS.find(([re]) => re.test(up));
   const hz = up.match(/(\d{2,3})\s*HZ/);
-  const panel = /OLED/.test(up) ? "OLED" : /\bIPS\b/.test(up) ? "IPS" : /\bVA\b/.test(up) ? "VA" : /\bTN\b/.test(up) ? "TN" : null;
+  const panelText = `${str(s, "panel") ?? ""} ${up}`.toUpperCase();
+  const panel = /OLED/.test(panelText) ? "OLED" : /\bIPS\b/.test(panelText) ? "IPS" : /\bVA\b/.test(panelText) ? "VA" : /\bTN\b/.test(panelText) ? "TN" : null;
   const resp = up.match(/(\d+(?:\.\d+)?)\s*MS\b/);
+  const sizeInch = num(s, "sizeInch");
+  const responseMs = num(s, "responseMs");
   return {
     ...base,
-    sizeInch: size ? size[1]! : null,
-    widthPx: res ? res[1] : null,
-    heightPx: res ? res[2] : null,
-    refreshHz: hz ? Number(hz[1]) : null,
+    sizeInch: sizeInch != null ? String(sizeInch) : size ? size[1]! : null,
+    widthPx: num(s, "widthPx") ?? (res ? res[1] : null),
+    heightPx: num(s, "heightPx") ?? (res ? res[2] : null),
+    refreshHz: num(s, "refreshHz") ?? (hz ? Number(hz[1]) : null),
     panel,
-    responseMs: resp ? resp[1]! : null,
+    responseMs: responseMs != null ? String(responseMs) : resp ? resp[1]! : null,
   };
 }
 
 export function toPart(row: SheetRow): { category: Category; part: PartBase } | null {
+  const s = row.specs;
   const name = cleanName(row.name);
   const base: PartBase = {
     id: row.id,
     slug: `${row.category}-${row.id}`,
-    brand: brandOf(name),
+    brand: str(s, "brand") ?? brandOf(name),
     name,
     priceRupees: row.pricePaise == null ? null : Math.round(row.pricePaise / 100),
     inStock: row.inStock,
     buyUrl: null,
-    imageUrl: null,
+    imageUrl: str(s, "imageUrl"),
     group: row.group,
     details: row.details,
     sku: row.skuId,
@@ -418,23 +512,23 @@ export function toPart(row: SheetRow): { category: Category; part: PartBase } | 
   const wrap = <T extends PartBase>(category: Category, part: T | null) => (part ? { category, part } : null);
   switch (row.category) {
     case "cpu":
-      return wrap("cpu", toCpu(base, raw));
+      return wrap("cpu", toCpu(base, raw, s));
     case "gpu":
-      return wrap("gpu", toGpu(base, raw));
+      return wrap("gpu", toGpu(base, raw, s));
     case "motherboard":
-      return wrap("motherboard", toMotherboard(base, raw));
+      return wrap("motherboard", toMotherboard(base, raw, s));
     case "ram":
-      return wrap("ram", toRam(base, raw));
+      return wrap("ram", toRam(base, raw, s));
     case "storage":
-      return wrap("storage", toStorage(base, raw));
+      return wrap("storage", toStorage(base, raw, s));
     case "psu":
-      return wrap("psu", toPsu(base, raw));
+      return wrap("psu", toPsu(base, raw, s));
     case "cooler":
-      return wrap("cooler", toCooler(base, raw));
+      return wrap("cooler", toCooler(base, raw, s));
     case "case":
-      return wrap("case", toCase(base, raw));
+      return wrap("case", toCase(base, raw, s));
     case "monitor":
-      return wrap("monitor", toMonitor(base, raw, row.details));
+      return wrap("monitor", toMonitor(base, raw, row.details, s));
     default:
       return null;
   }
