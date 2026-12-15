@@ -15,7 +15,7 @@ import {
   type PartBase,
   type UseCaseId,
 } from "@pcb/shared";
-import { ArrowLeft, ArrowRight, Check, Download, Link2, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Link2, RotateCcw, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +40,9 @@ type Result =
   | { status: "error"; message: string }
   | { status: "none"; reason: string; cheapest: number | null }
   | { status: "ok"; build: Build; issues: Issue[]; total: number };
+
+const ACTION =
+  "group inline-flex flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-2 py-3 text-xs font-semibold text-foreground shadow-sm transition-colors hover:border-accent hover:bg-accent-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:flex-row sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm";
 
 const clamp = (n: number) => Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, Math.round(n / 5_000) * 5_000));
 
@@ -297,19 +300,21 @@ function BeginnerResult({
       </div>
 
       <BuildDecision build={build} partsTotal={total} className="mt-6" />
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        <Link href={advancedHref} className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-foreground">
-          Customize in Advanced <ArrowRight className="size-4" aria-hidden />
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+        <Link href={advancedHref} className={ACTION}>
+          <SlidersHorizontal className="size-4 text-accent" aria-hidden />
+          <span className="sm:hidden">Customize</span>
+          <span className="hidden sm:inline">Customize in Advanced</span>
+          <ArrowRight className="hidden size-4 text-dim transition-transform group-hover:translate-x-0.5 sm:block" aria-hidden />
         </Link>
-        <a href={quotePath(build)} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-foreground">
-          <Download className="size-4" aria-hidden /> Download PDF
+        <a href={quotePath(build)} target="_blank" rel="noopener" className={ACTION}>
+          <Download className="size-4 text-accent" aria-hidden />
+          <span className="sm:hidden">PDF quote</span>
+          <span className="hidden sm:inline">Download PDF quote</span>
         </a>
-        <button
-          type="button"
-          onClick={() => (edited ? void copyText(`${window.location.origin}${advancedHref}`) : onCopy())}
-          className="inline-flex items-center gap-1.5 font-medium text-muted hover:text-foreground"
-        >
-          <Link2 className="size-4" aria-hidden /> Copy link
+        <button type="button" onClick={() => (edited ? void copyText(`${window.location.origin}${advancedHref}`) : onCopy())} className={ACTION}>
+          <Link2 className="size-4 text-accent" aria-hidden />
+          Copy link
         </button>
       </div>
 
