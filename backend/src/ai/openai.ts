@@ -1,6 +1,6 @@
 const API_URL = "https://api.openai.com/v1/chat/completions";
 
-export const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-5-mini";
+export const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-5.4-mini";
 
 export class OpenAIError extends Error {
   constructor(
@@ -47,7 +47,7 @@ export async function chatWithTools(
         messages,
         tools,
         parallel_tool_calls: true,
-        reasoning_effort: "low",
+        reasoning_effort: "none",
         max_completion_tokens: 4000,
       }),
       signal: AbortSignal.timeout(timeoutMs),
