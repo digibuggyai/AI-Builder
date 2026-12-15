@@ -9,6 +9,7 @@ import { buildRoutes } from "./routes/builds";
 import { chatRoutes } from "./routes/chat";
 import { importRoutes } from "./routes/import";
 import { partsRoutes } from "./routes/parts";
+import { quoteRoutes } from "./routes/quotes";
 import { recommendRoutes } from "./routes/recommend";
 import { startSheetSchedule } from "./sheet/sync";
 
@@ -24,6 +25,7 @@ app.route("/", recommendRoutes);
 app.route("/", buildRoutes);
 app.route("/", importRoutes);
 app.route("/", chatRoutes);
+app.route("/", quoteRoutes);
 app.route("/", adminRoutes);
 
 const port = Number(process.env.PORT ?? 4000);

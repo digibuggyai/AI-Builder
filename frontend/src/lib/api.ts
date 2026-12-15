@@ -24,6 +24,23 @@ export function requestRecommendation(useCase: UseCaseId, budgetRupees: number) 
   return post<RecommendResponse>("/recommend", { useCase, budgetRupees });
 }
 
+export type QuoteRequest = {
+  name: string;
+  phone: string;
+  email?: string;
+  useCase: string;
+  budget: string;
+  extras: string[];
+  timeline?: string;
+  contactVia: "whatsapp" | "call";
+  message?: string;
+  company?: string;
+};
+
+export function submitQuote(body: QuoteRequest) {
+  return post<{ ok: true }>("/quotes", body);
+}
+
 export type ImportResponse = { selection: Selection; matched: number; unmatched: string[]; extras: string[] };
 
 export function requestImport(body: { text: string } | { imageBase64: string; mediaType: "image/jpeg" }) {

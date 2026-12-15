@@ -20,6 +20,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BudgetInput } from "@/components/BudgetInput";
+import { BudgetOptions, NoBuild } from "@/components/beginner/BudgetOptions";
 import { BuildList } from "@/components/BuildList";
 import { PartPicker } from "@/components/builder/PartPicker";
 import { BuildStage } from "@/components/stage/BuildStage";
@@ -145,6 +146,16 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
           <div className="mt-8 rounded-2xl glass glow border blobs card-hover p-5 sm:mt-10 sm:p-8">
             <BudgetInput value={budget} onChange={setBudget} />
           </div>
+          <div className="mt-8">
+            <BudgetOptions
+              catalog={catalog}
+              useCase={useCase}
+              onPick={(b) => {
+                setBudget(b);
+                void run(useCase, b);
+              }}
+            />
+          </div>
           <div className="mt-8 flex items-center justify-between">
             <button type="button" onClick={() => setStep("use")} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
               <ArrowLeft className="size-4" aria-hidden /> Change use
@@ -185,28 +196,17 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
               </button>
             </div>
           ) : result.status === "none" ? (
-            <div className="mx-auto max-w-lg rounded-2xl glass glow border blobs card-hover p-8">
-              <h1 className="font-display text-2xl font-bold">{formatINR(budget)} isn&apos;t quite enough</h1>
-              <p className="mt-2 text-muted">{result.reason}</p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                {result.cheapest != null && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = clamp(Math.ceil(result.cheapest! / 5_000) * 5_000);
-                      setBudget(next);
-                      void run(useCase, next);
-                    }}
-                    className="btn-primary rounded-xl px-4 py-2 font-medium"
-                  >
-                    Try {formatINR(Math.ceil(result.cheapest / 5_000) * 5_000)}
-                  </button>
-                )}
-                <button type="button" onClick={() => setStep("budget")} className="btn-secondary rounded-xl px-4 py-2 font-medium">
-                  Change budget
-                </button>
-              </div>
-            </div>
+            <NoBuild
+              catalog={catalog}
+              useCase={useCase}
+              budget={budget}
+              reason={result.reason}
+              onPick={(b) => {
+                setBudget(b);
+                void run(useCase, b);
+              }}
+              onChangeBudget={() => setStep("budget")}
+            />
           ) : (
             <BeginnerResult
               key={JSON.stringify(toSelection(result.build))}

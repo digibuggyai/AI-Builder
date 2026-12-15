@@ -187,7 +187,7 @@ function rupeesToPaise(raw: string): number | null {
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-function readTab(ws: ExcelJS.Worksheet, category: ProductCategory, taken: Set<string>): SheetProduct[] {
+function readTab(ws: ExcelJS.Worksheet, category: ProductCategory, taken: Set<string>): SheetProduct[] | null {
   const header = new Map<string, number>();
   ws.getRow(1).eachCell((cell, col) => {
     const h = norm(text(cell));
@@ -196,9 +196,9 @@ function readTab(ws: ExcelJS.Worksheet, category: ProductCategory, taken: Set<st
   const col = (...names: string[]) => names.map((n) => header.get(n)).find((c) => c != null) ?? 0;
 
   const nameCol = col("name", "productname");
-  if (!nameCol) return [];
   const priceCol = col("saleprice", "sellingprice", "price");
   const stockCol = col("availability", "status", "stock");
+  if (!nameCol || !priceCol || !stockCol) return null;
   const skuCol = col("skuid", "sku");
   const mpnCol = col("mpn", "model", "partnumber");
   const showCol = col("showonwebsite");
@@ -246,10 +246,10 @@ function readTab(ws: ExcelJS.Worksheet, category: ProductCategory, taken: Set<st
       mpn: mpnCol ? text(row.getCell(mpnCol)) || null : null,
       url: null,
       backupUrl: null,
-      pricePaise: priceCol ? rupeesToPaise(text(row.getCell(priceCol))) : null,
-      inStock: stockCol ? /^(in ?stock|available|yes)\b/i.test(text(row.getCell(stockCol))) : false,
+      pricePaise: rupeesToPaise(text(row.getCell(priceCol))),
+      inStock: /^(in ?stock|available|yes)\b/i.test(text(row.getCell(stockCol))),
       color: null,
-      notes: stockCol ? text(row.getCell(stockCol)) || null : null,
+      notes: text(row.getCell(stockCol)) || null,
       updatedAt: null,
       specs: Object.keys(specs).length ? specs : null,
     });
@@ -274,11 +274,12 @@ export async function readSheet(data: ArrayBuffer): Promise<{ products: SheetPro
   const taken = new Set<string>();
   for (const t of TABS) {
     const ws = t.names.map((n) => byName.get(norm(n))).find(Boolean);
-    if (!ws) {
-      if (t.required) missingTabs.push(t.names[0]!);
+    const rows = ws ? readTab(ws, t.category, taken) : null;
+    if (!rows) {
+      if (t.required) missingTabs.push(ws ? `${ws.name} (needs Name, Sale Price and Availability columns)` : t.names[0]!);
       continue;
     }
-    products.push(...readTab(ws, t.category, taken));
+    products.push(...rows);
   }
   return { products, missingTabs };
 }

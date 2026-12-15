@@ -3,8 +3,9 @@
 import { AlertTriangle, ExternalLink, LogOut, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
+import { call, when } from "./api";
+import { QuoteRequests } from "./QuoteRequests";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 const TOKEN_KEY = "dgb-admin";
 
 const CATEGORIES = [
@@ -46,9 +47,6 @@ type Product = {
 
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 const rupees = (paise: number | null) => (paise == null ? "—" : inr.format(paise / 100));
-const when = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "never";
-
 function readToken() {
   try {
     return sessionStorage.getItem(TOKEN_KEY) ?? "";
@@ -75,25 +73,38 @@ export function AdminPanel() {
 
   if (!ready) return null;
   if (!token) return <Login onLogin={setToken} />;
-  return <Dashboard token={token} onLogout={logout} />;
+  return <AdminShell token={token} onLogout={logout} />;
 }
 
-async function call<T>(token: string, path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${API}${path}`, {
-      ...init,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...init?.headers },
-      signal: AbortSignal.timeout(120_000),
-    });
-  } catch (err) {
-    const timedOut = err instanceof DOMException && err.name === "TimeoutError";
-    throw new Error(timedOut ? "The server took too long to answer. Try again." : "Can't reach the server. Check your internet or try again in a minute.");
-  }
-  const data = await res.json().catch(() => null);
-  if (res.status === 401) throw Object.assign(new Error("Wrong admin password"), { status: 401 });
-  if (!res.ok) throw new Error(data?.error ?? `Server answered ${res.status}`);
-  return data as T;
+function AdminShell({ token, onLogout }: { token: string; onLogout: () => void }) {
+  const [view, setView] = useState<"quotes" | "prices">("quotes");
+  return (
+    <div>
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-4">
+        <nav aria-label="Admin sections" className="flex rounded-lg border border-border bg-surface-2 p-0.5 text-sm">
+          {(
+            [
+              ["quotes", "Quote requests"],
+              ["prices", "Prices and stock"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => setView(id)}
+              aria-current={view === id ? "page" : undefined}
+              className={`rounded-md px-3 py-1.5 ${view === id ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-foreground"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        <button onClick={onLogout} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+          <LogOut className="size-4" aria-hidden /> Sign out
+        </button>
+      </div>
+      {view === "quotes" ? <QuoteRequests token={token} onLogout={onLogout} /> : <Dashboard token={token} onLogout={onLogout} />}
+    </div>
+  );
 }
 
 function Login({ onLogin }: { onLogin: (t: string) => void }) {
@@ -110,7 +121,7 @@ function Login({ onLogin }: { onLogin: (t: string) => void }) {
       try {
         sessionStorage.setItem(TOKEN_KEY, value);
       } catch {}
-      toast.success("Signed in", "You can edit prices now.");
+      toast.success("Signed in");
       onLogin(value);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign in");
@@ -204,7 +215,7 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
   const run = summary?.lastRun;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-4 pb-20">
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-20">
       <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight">Prices and stock</h1>
@@ -214,15 +225,10 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
             {run?.ok && run.priceChanges != null && <span> · {run.priceChanges} price changes</span>}
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button onClick={syncNow} disabled={syncing} className="btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium">
-            <RefreshCw className={`size-4 ${syncing ? "animate-spin" : ""}`} aria-hidden />
-            {syncing ? "Syncing…" : "Sync now"}
-          </button>
-          <button onClick={onLogout} className="btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium">
-            <LogOut className="size-4" aria-hidden /> Sign out
-          </button>
-        </div>
+        <button onClick={syncNow} disabled={syncing} className="btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium">
+          <RefreshCw className={`size-4 ${syncing ? "animate-spin" : ""}`} aria-hidden />
+          {syncing ? "Syncing…" : "Sync now"}
+        </button>
       </div>
 
       {missingTotal > 0 && (

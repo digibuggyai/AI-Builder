@@ -3,7 +3,7 @@ import { and, asc, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../context";
-import { sheetProducts, syncRuns } from "../db";
+import { QUOTE_STATUSES, quoteRequests, sheetProducts, syncRuns } from "../db";
 import { autoPricePaise, finalPricePaise } from "../catalog";
 import { syncSheet } from "../sheet/sync";
 
@@ -108,4 +108,52 @@ adminRoutes.patch("/admin/products/:id", async (c) => {
 adminRoutes.post("/admin/sync", async (c) => {
   const result = await syncSheet(db, "admin");
   return c.json(result, result.ok ? 200 : 502);
+});
+
+const quoteList = z.object({ status: z.enum([...QUOTE_STATUSES, "all"]).default("new") });
+
+adminRoutes.get("/admin/quotes", async (c) => {
+  const parsed = quoteList.safeParse(c.req.query());
+  if (!parsed.success) return c.json({ error: "Unknown status" }, 400);
+  const { status } = parsed.data;
+  const [quotes, counts] = await Promise.all([
+    db
+      .select()
+      .from(quoteRequests)
+      .where(status === "all" ? undefined : eq(quoteRequests.status, status))
+      .orderBy(desc(quoteRequests.createdAt))
+      .limit(500),
+    db
+      .select({ status: quoteRequests.status, count: sql<number>`count(*)::int` })
+      .from(quoteRequests)
+      .groupBy(quoteRequests.status),
+  ]);
+  return c.json({ quotes, counts: Object.fromEntries(counts.map((r) => [r.status, r.count])) });
+});
+
+const quoteUpdate = z
+  .object({
+    status: z.enum(QUOTE_STATUSES).optional(),
+    adminNotes: z.string().max(2000).nullable().optional(),
+  })
+  .refine((v) => v.status !== undefined || v.adminNotes !== undefined, "Nothing to update");
+
+adminRoutes.patch("/admin/quotes/:id", async (c) => {
+  const id = z.uuid().safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "Bad id" }, 400);
+  const parsed = quoteUpdate.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Bad request" }, 400);
+
+  const { status, adminNotes } = parsed.data;
+  const [row] = await db
+    .update(quoteRequests)
+    .set({
+      ...(status && { status }),
+      ...(adminNotes !== undefined && { adminNotes: adminNotes?.trim() || null }),
+      updatedAt: new Date(),
+    })
+    .where(eq(quoteRequests.id, id.data))
+    .returning();
+  if (!row) return c.json({ error: "Not found" }, 404);
+  return c.json(row);
 });

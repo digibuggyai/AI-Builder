@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ModeGrid } from "@/components/ModeCards";
+import { QuoteForm } from "@/components/QuoteForm";
 import { formatINR } from "@/lib/parts";
 import { SITE, whatsappWith } from "@/lib/site";
 
@@ -18,16 +19,52 @@ export default function GetQuotePage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:pb-24">
       <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Get a quote</p>
-      <h1 className="mt-3 max-w-2xl font-display text-[clamp(32px,4.4vw,54px)] leading-[1.04] font-bold tracking-[-0.035em]">
-        How much do you
-        <span className="block text-dim">want to decide?</span>
-      </h1>
-      <p className="mt-4 max-w-2xl text-lg text-muted">
-        Every mode uses the same parts, the same live prices and the same compatibility checks. At the end you get a full price list to send us on WhatsApp.
-      </p>
+      <div className="mt-3 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-14">
+        <div>
+          <h1 className="max-w-2xl font-display text-[clamp(32px,4.4vw,54px)] leading-[1.04] font-bold tracking-[-0.035em]">
+            Tell us what you need.
+            <span className="block text-dim">We&apos;ll price it.</span>
+          </h1>
+          <p className="mt-4 max-w-xl text-lg text-muted">
+            Share your budget and what the PC is for. Our build team picks compatible parts from what&apos;s in our store and sends you a full price list.
+          </p>
+          <div className="mt-8">
+            <QuoteForm />
+          </div>
+        </div>
 
-      <div className="mt-10">
-        <ModeGrid />
+        <aside className="lg:pt-40">
+          <h2 className="text-xs font-semibold tracking-[0.14em] text-dim uppercase">What happens next</h2>
+          <ol className="mt-4 space-y-5">
+            {[
+              ["We plan the build", "A Digibuggy build expert matches parts to your use and budget, and checks they all fit."],
+              ["You get a price list", `Every part with its price, plus ${formatINR(SITE.assemblyRupees)} assembly and a ${SITE.warrantyYears}-year warranty.`],
+              ["Change anything", "Ask for a different graphics card, colour or cabinet. Nothing is booked until you say so."],
+            ].map(([title, text], i) => (
+              <li key={title} className="flex gap-3.5">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full border border-border text-xs font-semibold tabular-nums">{i + 1}</span>
+                <span>
+                  <span className="block font-semibold">{title}</span>
+                  <span className="mt-0.5 block text-sm text-muted">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-6 border-t border-border pt-5 text-sm text-muted">
+            We reply {SITE.hours}. Or call <a href={SITE.phone.href} className="font-medium text-foreground">{SITE.phone.display}</a>.
+          </p>
+        </aside>
+      </div>
+
+      <div className="mt-20 border-t border-border pt-12">
+        <h2 className="font-display text-[clamp(26px,3vw,38px)] leading-[1.05] font-bold tracking-[-0.03em]">
+          Rather build it yourself?
+          <span className="block text-dim">Pick how much you want to decide.</span>
+        </h2>
+        <p className="mt-3 max-w-2xl text-muted">Same parts, same prices, same compatibility checks. You get the price list straight away.</p>
+        <div className="mt-8">
+          <ModeGrid />
+        </div>
       </div>
 
       <a

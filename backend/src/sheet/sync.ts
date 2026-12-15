@@ -27,6 +27,7 @@ async function run(db: Db, trigger: string): Promise<SyncResult> {
   try {
     if (!sheetId) throw new Error("SHEET_ID is missing");
     const { products, missingTabs } = await readSheet(await downloadSheet(sheetId));
+    if (missingTabs.length) throw new Error(`Sheet not in the expected format, so nothing was changed. Missing: ${missingTabs.join(", ")}`);
     if (products.length === 0) throw new Error("The sheet returned no products");
 
     const before = new Map(

@@ -120,7 +120,7 @@ function BeginOptions() {
           </div>
           <h3 className="mt-8 font-display text-3xl font-bold tracking-[-0.03em]">Get a quote</h3>
           <p className="mt-2 max-w-sm text-muted">
-            Build your PC online and get a full price list. Choose Beginner, Pro or Advanced, whichever suits how much you want to decide.
+            Tell us your budget and what the PC is for. Our build team sends you a full price list, or you can build it yourself online.
           </p>
           <span className="mt-auto inline-flex items-center gap-2 pt-8 font-semibold">
             Start my quote
