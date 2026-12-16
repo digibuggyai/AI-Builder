@@ -7,7 +7,7 @@ import { Account } from "./Account";
 import { SESSION_EXPIRED, type Staff, call, readToken, saveToken, when } from "./api";
 import { QuoteRequests } from "./QuoteRequests";
 import { StaffLogin } from "./StaffLogin";
-import { Team } from "./Team";
+import { Users } from "./Users";
 
 const CATEGORIES = [
   { id: "cpu", label: "Processors" },
@@ -91,7 +91,7 @@ export function AdminPanel() {
   return <AdminShell session={session} onSession={signIn} onLogout={logout} />;
 }
 
-type View = "quotes" | "prices" | "team" | "account";
+type View = "quotes" | "prices" | "users" | "account";
 
 function AdminShell({ session, onSession, onLogout }: { session: Session; onSession: (token: string, user: Staff) => void; onLogout: () => void }) {
   const { token, user } = session;
@@ -101,7 +101,7 @@ function AdminShell({ session, onSession, onLogout }: { session: Session; onSess
     ? [
         ["quotes", "Quote requests"],
         ["prices", "Prices and stock"],
-        ["team", "Team"],
+        ["users", "Users"],
         ["account", "Account"],
       ]
     : [
@@ -133,7 +133,7 @@ function AdminShell({ session, onSession, onLogout }: { session: Session; onSess
       </div>
       {view === "quotes" && <QuoteRequests token={token} onLogout={onLogout} />}
       {view === "prices" && isAdmin && <Dashboard token={token} onLogout={onLogout} />}
-      {view === "team" && isAdmin && <Team token={token} me={user} />}
+      {view === "users" && isAdmin && <Users token={token} me={user} />}
       {view === "account" && <Account token={token} user={user} onSession={onSession} onLogout={onLogout} />}
     </div>
   );

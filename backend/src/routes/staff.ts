@@ -77,6 +77,23 @@ staffRoutes.post("/admin/staff", requireAdmin, inviteLimit, async (c) => {
   return c.json({ user: listView(user!), password }, 201);
 });
 
+const roleChange = z.object({ role: z.enum(STAFF_ROLES, { message: "Choose a role: admin or sales." }) });
+
+staffRoutes.patch("/admin/staff/:id", requireAdmin, async (c) => {
+  const me = c.get("staff");
+  const id = idParam(c.req.param("id"));
+  if (id === me.id) return c.json({ error: "You can't change your own access. Ask another admin." }, 400);
+  const parsed = roleChange.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Choose a role." }, 400);
+  const user = id ? await findStaff(id) : null;
+  if (!user) return c.json({ error: "Account not found." }, 404);
+  const { role } = parsed.data;
+  if (role === user.role) return c.json({ user: listView(user) });
+  const fresh = await updateStaff(user.id, { role, tokenVersion: user.tokenVersion + 1 });
+  await audit(user.email, "Access changed", `${user.role} to ${role}; signed out everywhere`, clientIp(c), me.email);
+  return c.json({ user: listView(fresh) });
+});
+
 staffRoutes.post("/admin/staff/:id/new-password", requireAdmin, inviteLimit, async (c) => {
   const me = c.get("staff");
   const id = idParam(c.req.param("id"));
