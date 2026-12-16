@@ -1,6 +1,6 @@
 export const SITE = {
   name: "Digibuggy AI PC Builder",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://ai-pc-builder.digibuggy.com",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://aipcbuilder.digibuggy.com",
   description:
     "Digibuggy AI PC Builder: build a custom PC online in India. AI picks compatible parts for gaming, editing and AI work, checks socket, memory, power and case fit, and shows live prices in rupees. Pick it up from our Nehru Place store with a 3-year warranty.",
   phone: { display: "+91 93114 47394", href: "tel:+919311447394" },

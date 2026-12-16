@@ -18,7 +18,7 @@ import type { ToolDefinition } from "../ai/openai";
 
 type AnyPart = PartByCategory[Category];
 
-export const SITE_URL = process.env.PUBLIC_SITE_URL ?? "https://ai-pc-builder.digibuggy.com";
+export const SITE_URL = process.env.PUBLIC_SITE_URL ?? "https://aipcbuilder.digibuggy.com";
 
 const HIDDEN = new Set(["id", "buyUrl", "imageUrl", "sku", "details", "slug"]);
 

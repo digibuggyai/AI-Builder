@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         has: [{ type: "host", value: "ai-builder-one-vert.vercel.app" }],
-        destination: "https://ai-pc-builder.digibuggy.com/:path*",
+        destination: "https://aipcbuilder.digibuggy.com/:path*",
         permanent: true,
       },
     ];
