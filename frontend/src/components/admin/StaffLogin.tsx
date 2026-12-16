@@ -146,7 +146,7 @@ export function StaffLogin({ onSignedIn, expired }: { onSignedIn: (token: string
             <h1 className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight">
               <ShieldCheck className="size-5 text-accent" aria-hidden /> Two-step sign in
             </h1>
-            <p className="mt-1 text-sm text-muted">Open your authenticator app and enter the code for Digibuggy Admin.</p>
+            <p className="mt-1 text-sm text-muted">Open your authenticator app and enter the code for Digibuggy Admin. You&apos;ll stay signed in on this browser for 7 days.</p>
             {codeField(true)}
             {errorLine}
             <button disabled={busy} className="btn-primary mt-6 w-full rounded-lg px-4 py-2.5 text-sm font-semibold">

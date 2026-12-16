@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { db } from "../context";
 import { type StaffRole, type StaffUser, staffAudit, staffUsers } from "../db";
 
-const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TICKET_TTL_MS = 10 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60 * 1000;

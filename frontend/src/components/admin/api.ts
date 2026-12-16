@@ -1,5 +1,5 @@
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-const TOKEN_KEY = "dgb-admin";
+export const TOKEN_KEY = "dgb-admin";
 export const SESSION_EXPIRED = "dgb-admin:session-expired";
 
 export type StaffRole = "admin" | "sales";
@@ -7,7 +7,7 @@ export type Staff = { id: number; email: string; name: string | null; role: Staf
 
 export function readToken() {
   try {
-    return sessionStorage.getItem(TOKEN_KEY) ?? "";
+    return localStorage.getItem(TOKEN_KEY) ?? "";
   } catch {
     return "";
   }
@@ -15,8 +15,8 @@ export function readToken() {
 
 export function saveToken(token: string | null) {
   try {
-    if (token) sessionStorage.setItem(TOKEN_KEY, token);
-    else sessionStorage.removeItem(TOKEN_KEY);
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
   } catch {}
 }
 
@@ -42,7 +42,7 @@ export async function call<T>(token: string | null, path: string, init?: Request
     throw new ApiError(timedOut ? "The server took too long to answer. Try again." : "Can't reach the server. Check your internet or try again in a minute.", 0);
   }
   const data = await res.json().catch(() => null);
-  if (res.status === 401 && token) window.dispatchEvent(new Event(SESSION_EXPIRED));
+  if (res.status === 401 && token && [token, ""].includes(readToken())) window.dispatchEvent(new Event(SESSION_EXPIRED));
   if (!res.ok) throw new ApiError(data?.error ?? `Server answered ${res.status}`, res.status);
   return data as T;
 }

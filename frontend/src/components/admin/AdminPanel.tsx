@@ -4,7 +4,7 @@ import { AlertTriangle, ExternalLink, LogOut, RefreshCw, Search } from "lucide-r
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Account } from "./Account";
-import { SESSION_EXPIRED, type Staff, call, readToken, saveToken, when } from "./api";
+import { SESSION_EXPIRED, type Staff, TOKEN_KEY, call, readToken, saveToken, when } from "./api";
 import { QuoteRequests } from "./QuoteRequests";
 import { StaffLogin } from "./StaffLogin";
 import { Users } from "./Users";
@@ -71,8 +71,20 @@ export function AdminPanel() {
       setSession(null);
       setExpired(true);
     };
+    const onOtherTab = (e: StorageEvent) => {
+      if (e.key !== TOKEN_KEY) return;
+      const token = e.newValue;
+      if (!token) return setSession(null);
+      call<{ user: Staff }>(token, "/auth/me")
+        .then(({ user }) => setSession({ token, user }))
+        .catch(() => {});
+    };
     window.addEventListener(SESSION_EXPIRED, onExpired);
-    return () => window.removeEventListener(SESSION_EXPIRED, onExpired);
+    window.addEventListener("storage", onOtherTab);
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED, onExpired);
+      window.removeEventListener("storage", onOtherTab);
+    };
   }, []);
 
   const signIn = useCallback((token: string, user: Staff) => {
