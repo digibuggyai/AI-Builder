@@ -146,18 +146,18 @@ export const READY_BUILDS: ReadyBuild[] = [
   b("content", "Elite", "Creator Elite", 2.35, { ...ELITE, gpu: "msi-5060ti-ventus-16" }),
 
   b("3d", "Starter", "3D Starter", 1.6, STARTER),
-  b("3d", "Pro", "3D Pro", 1.85, { ...PRO, motherboard: "b850-gaming-plus" }),
-  b("3d", "Elite", "3D Elite", 2.34, { ...ELITE, motherboard: "b850-gaming-plus" }),
+  b("3d", "Pro", "Animation Pro", 1.85, { ...PRO, motherboard: "b850-gaming-plus" }),
+  b("3d", "Elite", "Animation Elite", 2.34, { ...ELITE, motherboard: "b850-gaming-plus" }),
 
   b("vfx", "Starter", "Visual Starter", 1.6, { ...STARTER, cpu: "r5-7500x" }),
-  b("vfx", "Pro", "Visual Pro", 1.8, { ...PRO, psu: "a750bn" }),
-  b("vfx", "Elite", "Visual Elite", 2.35, { ...ELITE, gpu: "msi-5060ti-ventus-16" }),
+  b("vfx", "Pro", "VFX Pro", 1.8, { ...PRO, psu: "a750bn" }),
+  b("vfx", "Elite", "VFX Elite", 2.35, { ...ELITE, gpu: "msi-5060ti-ventus-16" }),
 
   b("ai", "Starter", "AI Starter", 1.5, STARTER),
   b("ai", "Pro", "AI Pro", 1.75, PRO),
   b("ai", "Elite", "AI Elite", 2.25, { ...ELITE, gpu: "msi-5060-ventus-16" }),
 
-  b("architect", "Starter", "Architect Starter", 1.5, STARTER),
+  b("architect", "Starter", "Architect Studio", 1.5, STARTER),
   b("architect", "Pro", "Architect Pro", 1.8, PRO),
   b("architect", "Elite", "Architect Elite", 2.25, ELITE),
 
