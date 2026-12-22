@@ -108,9 +108,9 @@ async function Quotation({ params }: { params: Params }) {
         <Sheet page={1}>
           <img src="/quotation/bee.png" alt="" aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 w-[120mm] -translate-x-1/2 -translate-y-1/2 opacity-[0.035]" />
 
-          <header className="flex items-start justify-between gap-6">
-            <img src="/brand/digibuggy-logo-dark.png" alt="Digibuggy" width={720} height={80} className="mt-1 h-[7mm] w-auto" />
-            <div className="text-right">
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6 print:flex-row print:items-start print:justify-between">
+            <img src="/brand/digibuggy-logo-dark.png" alt="Digibuggy" width={720} height={80} className="mt-1 h-6 w-auto self-start sm:h-[7mm] print:h-[7mm]" />
+            <div className="sm:text-right print:text-right">
               <p className="text-[11px] font-bold tracking-[0.3em] text-[#13294b]">QUOTATION</p>
               <p className="mt-1 text-lg leading-tight font-bold text-[#13294b]">{build.name}</p>
               <p className="text-xs text-[#5b6475]">{range?.name} · ready build</p>
@@ -232,7 +232,7 @@ async function Quotation({ params }: { params: Params }) {
           <img src="/quotation/hero.webp" alt="A Digibuggy custom PC with its parts" width={1100} height={761} className="mx-auto mt-4 h-[62mm] w-auto" />
 
           {scores && (
-            <div className="mt-4 grid grid-cols-2 gap-6 text-center">
+            <div className="mt-4 grid grid-cols-1 gap-4 text-center min-[420px]:grid-cols-2 sm:gap-6 print:grid-cols-2">
               <div>
                 <p className="text-[11px] font-bold tracking-[0.14em] text-[#13294b]">CPU SCORE</p>
                 <div className="mt-1.5 flex justify-center gap-2">
@@ -294,16 +294,16 @@ function Sheet({ page, children }: { page: number; children: ReactNode }) {
 
 function SmallHeader({ qid }: { qid: string }) {
   return (
-    <header className="flex items-center justify-between border-b border-[#e3e7ee] pb-3">
-      <img src="/brand/digibuggy-logo-dark.png" alt="Digibuggy" width={720} height={80} className="h-[5mm] w-auto" />
-      <p className="text-[11px] text-[#5b6475] tabular-nums">Quotation {qid}</p>
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#e3e7ee] pb-3">
+      <img src="/brand/digibuggy-logo-dark.png" alt="Digibuggy" width={720} height={80} className="h-4 w-auto sm:h-[5mm] print:h-[5mm]" />
+      <p className="text-[11px] whitespace-nowrap text-[#5b6475] tabular-nums">Quotation {qid}</p>
     </header>
   );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[34mm_1fr] items-baseline gap-2">
+    <div className="grid grid-cols-[28mm_1fr] items-baseline gap-2 sm:grid-cols-[34mm_1fr] print:grid-cols-[34mm_1fr]">
       <span className="font-bold text-[#13294b]">{label}:</span>
       <span>{children}</span>
     </div>

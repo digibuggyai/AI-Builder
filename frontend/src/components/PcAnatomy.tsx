@@ -129,17 +129,15 @@ function StatLine({ stats, part }: { stats: PartStats | null; part: PcPart }) {
   const s = stats?.[part];
   if (!s || s.total === 0) return null;
   return (
-    <p className="mt-5 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-surface-2 px-3.5 py-1.5 text-xs font-medium text-muted">
-      <span>
+    <p className="mt-5 inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-surface-2 px-3.5 py-1.5 text-xs font-medium text-muted">
+      <span className="whitespace-nowrap">
         <strong className="text-foreground tabular-nums">{s.total}</strong> to choose from
       </span>
-      <span aria-hidden>·</span>
-      <span>
+      <span className="whitespace-nowrap">
         <strong className="text-ok tabular-nums">{s.inStock}</strong> in stock
       </span>
-      <span aria-hidden>·</span>
-      <span>
-        <strong className="text-foreground tabular-nums">{s.brands}</strong> brands
+      <span className="whitespace-nowrap">
+        <strong className="text-foreground tabular-nums">{s.brands}</strong> {s.brands === 1 ? "brand" : "brands"}
       </span>
     </p>
   );

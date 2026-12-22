@@ -274,7 +274,26 @@ export function Users({ token, me }: { token: string; me: Staff }) {
       <section className="mt-10">
         <h2 className="font-display text-lg font-bold tracking-tight">Sign-in activity</h2>
         <p className="mt-1 text-sm text-muted">The last 200 sign-ins, failed attempts and account changes.</p>
-        <div className="mt-3 overflow-x-auto rounded-2xl border border-border bg-surface">
+        <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-surface text-sm md:hidden">
+          {activity?.map((a) => {
+            const bad = /failed|locked/i.test(a.event);
+            return (
+              <li key={a.id} className="px-4 py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className={`font-medium ${bad ? "text-error" : ""}`}>{a.event}</p>
+                  <p className="shrink-0 text-xs text-muted tabular-nums">{when(a.createdAt)}</p>
+                </div>
+                <p className="mt-0.5 break-all text-muted">{a.email}</p>
+                {a.detail && <p className="mt-0.5 text-muted">{a.detail}</p>}
+                <p className="mt-1 text-xs text-dim">
+                  By {a.by ?? "themselves"} · <span className="font-mono">{a.ip ?? "—"}</span>
+                </p>
+              </li>
+            );
+          })}
+          {activity?.length === 0 && <li className="px-4 py-8 text-center text-muted">Nothing yet.</li>}
+        </ul>
+        <div className="mt-3 hidden overflow-x-auto rounded-2xl border border-border bg-surface md:block">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border text-xs text-muted">
               <tr>

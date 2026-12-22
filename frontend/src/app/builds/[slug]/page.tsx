@@ -134,12 +134,12 @@ export default async function BuildRangePage({ params }: { params: Params }) {
                 />
               </div>
               <div className="flex flex-col p-5 sm:p-7">
-                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+                <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
                   <div>
                     <p className="text-xs font-semibold tracking-[0.14em] text-dim uppercase">{b.tier}</p>
                     <h2 className="font-display text-3xl font-bold tracking-tight">{b.name}</h2>
                   </div>
-                  <div className="sm:text-right">
+                  <div className="lg:text-right">
                     <p className="font-display text-2xl font-bold tabular-nums">{formatINR(price.rupees)}</p>
                     <p className={`text-xs font-medium ${price.live ? "text-ok" : "text-dim"}`}>
                       {price.live ? "Today's price · incl. GST & assembly" : "Listed price · today's price on WhatsApp"}
@@ -161,7 +161,7 @@ export default async function BuildRangePage({ params }: { params: Params }) {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-6 grid gap-2 sm:mt-auto sm:flex sm:flex-wrap sm:pt-6">
+                <div className="mt-6 grid gap-2 sm:flex sm:flex-wrap md:mt-auto md:grid md:pt-6 lg:flex">
                   <Link href={quotationPath(b.id)} className="btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold">
                     <FileDown className="size-4" aria-hidden /> Get quotation (PDF)
                   </Link>
