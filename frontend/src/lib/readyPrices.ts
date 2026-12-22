@@ -1,6 +1,6 @@
 import { checkReadyBuilds } from "@pcb/shared";
 import { cacheLife } from "next/cache";
-import { getCatalog } from "./catalog";
+import { fetchCatalog } from "./catalog";
 import { listedRupees, type ReadyLine, type ReadyPrices } from "./prebuilds";
 import { SITE } from "./site";
 
@@ -9,7 +9,7 @@ export async function getReadyPrices(): Promise<ReadyPrices | null> {
   cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
   let catalog;
   try {
-    catalog = await getCatalog();
+    catalog = await fetchCatalog();
   } catch {
     return null;
   }

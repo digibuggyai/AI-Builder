@@ -21,6 +21,10 @@ export const metadata: Metadata = {
 
 type Params = Promise<{ id: string }>;
 
+export function generateStaticParams() {
+  return READY_BUILDS.map((b) => ({ id: b.id }));
+}
+
 const ICONS: Record<Category, LucideIcon> = {
   cpu: Cpu,
   motherboard: CircuitBoard,
