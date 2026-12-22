@@ -6,6 +6,7 @@ import { toast } from "@/lib/toast";
 import { Account } from "./Account";
 import { SESSION_EXPIRED, type Staff, TOKEN_KEY, call, readToken, saveToken, when } from "./api";
 import { QuoteRequests } from "./QuoteRequests";
+import { ReadyBuildsCheck } from "./ReadyBuildsCheck";
 import { StaffLogin } from "./StaffLogin";
 import { Users } from "./Users";
 
@@ -103,7 +104,7 @@ export function AdminPanel() {
   return <AdminShell session={session} onSession={signIn} onLogout={logout} />;
 }
 
-type View = "quotes" | "prices" | "users" | "account";
+type View = "quotes" | "prices" | "ready" | "users" | "account";
 
 function AdminShell({ session, onSession, onLogout }: { session: Session; onSession: (token: string, user: Staff) => void; onLogout: () => void }) {
   const { token, user } = session;
@@ -113,6 +114,7 @@ function AdminShell({ session, onSession, onLogout }: { session: Session; onSess
     ? [
         ["quotes", "Quote requests"],
         ["prices", "Prices and stock"],
+        ["ready", "Ready builds"],
         ["users", "Users"],
         ["account", "Account"],
       ]
@@ -145,6 +147,7 @@ function AdminShell({ session, onSession, onLogout }: { session: Session; onSess
       </div>
       {view === "quotes" && <QuoteRequests token={token} onLogout={onLogout} />}
       {view === "prices" && isAdmin && <Dashboard token={token} onLogout={onLogout} />}
+      {view === "ready" && isAdmin && <ReadyBuildsCheck />}
       {view === "users" && isAdmin && <Users token={token} me={user} />}
       {view === "account" && <Account token={token} user={user} onSession={onSession} onLogout={onLogout} />}
     </div>
