@@ -1,15 +1,12 @@
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gamepad2, Headset, ListChecks } from "lucide-react";
 import Image from "next/image";
-import { cacheLife } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GoogleReviews } from "@/components/GoogleReviews";
 import { JsonLd } from "@/components/JsonLd";
 import { LivePc } from "@/components/LivePc";
 import { HeroModes } from "@/components/ModeCards";
-import { PcAnatomy, type PartStats } from "@/components/PcAnatomy";
 import { ReadyBuilds } from "@/components/ReadyBuilds";
-import { getCatalog } from "@/lib/catalog";
 import { getReadyPrices } from "@/lib/readyPrices";
 import { formatINR } from "@/lib/parts";
 import { SITE, whatsappWith } from "@/lib/site";
@@ -75,25 +72,6 @@ function Eyebrow({ children, light }: { children: React.ReactNode; light?: boole
 
 async function ReadyBuildsWithPrices() {
   return <ReadyBuilds prices={await getReadyPrices()} />;
-}
-
-async function AnatomyWithStats() {
-  "use cache";
-  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
-  let stats: PartStats | null = null;
-  try {
-    const catalog = await getCatalog();
-    const parts = ["cpu", "motherboard", "ram", "gpu", "storage", "psu", "cooler", "case"] as const;
-    stats = Object.fromEntries(
-      parts.map((p) => {
-        const list = catalog[p] as { inStock: boolean; brand: string }[];
-        return [p, { total: list.length, inStock: list.filter((x) => x.inStock).length, brands: new Set(list.map((x) => x.brand)).size }];
-      }),
-    ) as PartStats;
-  } catch {
-    stats = null;
-  }
-  return <PcAnatomy stats={stats} />;
 }
 
 function BeginOptions() {
@@ -274,10 +252,6 @@ export default function HomePage() {
           </ol>
         </div>
       </section>
-
-      <Suspense fallback={<PcAnatomy stats={null} />}>
-        <AnatomyWithStats />
-      </Suspense>
 
       <Suspense fallback={<ReadyBuilds prices={null} />}>
         <ReadyBuildsWithPrices />
