@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { brandRank } from "./brands";
 import { recommendBuild, suggestParts } from "./recommend";
 import { cpuScore, gpuScore } from "./scores";
 import type { Case, Catalog, Cooler, Cpu, Gpu, Motherboard, PartBase, Psu, Ram, Storage } from "./types";
@@ -213,5 +214,61 @@ describe("suggestParts", () => {
   it("recommends the fastest GPU inside the budget share", () => {
     const result = suggestParts(shop, {}, "gpu", "gaming-1080p", 110000);
     expect(result.recommendedSlug).toBe("rtx-4060");
+  });
+});
+
+describe("brand priority", () => {
+  it("ranks brands in the store's order, matching by brand or by name", () => {
+    expect(brandRank("gpu", { brand: "MSI", name: "" })).toBe(0);
+    expect(brandRank("gpu", { brand: "Zotac", name: "" })).toBe(3);
+    expect(brandRank("gpu", { brand: "Gigabyte", name: "" })).toBe(4);
+    expect(brandRank("case", { brand: "", name: "Ant Esports Crystal Z2" })).toBe(2);
+    expect(brandRank("ram", { brand: "G.Skill", name: "" })).toBe(brandRank("ram", { brand: "Crucial", name: "" }));
+  });
+
+  it("suggests MSI over Zotac for the same graphics chip, even when it costs a little more", () => {
+    const catalog = { ...shop, gpu: [gpu("zotac-4060", 27000, { brand: "Zotac" }), gpu("msi-4060", 28500, { brand: "MSI" })] };
+    expect(suggestParts(catalog, {}, "gpu", "gaming-1080p", 110000).recommendedSlug).toBe("msi-4060");
+  });
+
+  it("uses the same brand order for Build it for me and the chatbot", () => {
+    const catalog = { ...shop, gpu: [gpu("zotac-4060", 27000, { brand: "Zotac" }), gpu("msi-4060", 28500, { brand: "MSI" })] };
+    const result = recommendBuild(catalog, "gaming-1080p", 110000);
+    expect(result.ok && result.build.gpu?.slug).toBe("msi-4060");
+  });
+
+  it("gives up a preferred brand only when it would break the budget", () => {
+    const catalog = { ...shop, cooler: [cooler("deepcool-air", 3000, { brand: "DeepCool" }), cooler("msi-air", 4200, { brand: "MSI" })] };
+    const roomy = recommendBuild(catalog, "gaming-1080p", 110000);
+    expect(roomy.ok && roomy.build.cooler?.slug).toBe("msi-air");
+    if (!roomy.ok) return;
+    const tight = recommendBuild(catalog, "gaming-1080p", roomy.totalRupees - 500);
+    expect(tight.ok && tight.build.cooler?.slug).toBe("deepcool-air");
+  });
+
+  it("still picks a clearly faster card from a lower brand", () => {
+    const catalog = {
+      ...shop,
+      gpu: [gpu("msi-4060", 28000, { brand: "MSI" }), gpu("zotac-5070-ti", 85000, { brand: "Zotac", chipset: "RTX 5070 Ti", vramGb: 16, lengthMm: 304, tdpW: 300, recommendedPsuW: 750 })],
+    };
+    expect(suggestParts(catalog, {}, "gpu", "gaming-1440p").recommendedSlug).toBe("zotac-5070-ti");
+  });
+
+  it("takes the preferred cooler brand when it is close in price, not when it costs far more", () => {
+    const near = { ...shop, cooler: [cooler("deepcool-air", 3000, { brand: "DeepCool" }), cooler("msi-air", 4200, { brand: "MSI" })] };
+    expect(suggestParts(near, { cpu: shop.cpu[0] }, "cooler", "gaming-1080p").recommendedSlug).toBe("msi-air");
+    const far = { ...shop, cooler: [cooler("deepcool-air", 3000, { brand: "DeepCool" }), cooler("msi-air", 9000, { brand: "MSI" })] };
+    expect(suggestParts(far, { cpu: shop.cpu[0] }, "cooler", "gaming-1080p").recommendedSlug).toBe("deepcool-air");
+  });
+
+  it("puts AMD processors ahead of Intel when they are about as fast", () => {
+    const catalog = {
+      ...shop,
+      cpu: [
+        cpu("ryzen-5-7600", 18000, { name: "Ryzen 5 7600" }),
+        cpu("core-i5-14400f", 18000, { name: "Core i5-14400F", brand: "Intel", socket: "LGA1700", boostClockGhz: "5.1", memoryTypes: ["DDR5"], hasIntegratedGraphics: false }),
+      ],
+    };
+    expect(suggestParts(catalog, {}, "cpu", "gaming-1080p").recommendedSlug).toBe("ryzen-5-7600");
   });
 });

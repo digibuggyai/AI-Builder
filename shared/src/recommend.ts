@@ -1,3 +1,4 @@
+import { brandFactor, brandRank } from "./brands";
 import { checkBuild, problemsIfChosen } from "./check";
 import { USE_CASES, type UseCase, type UseCaseId } from "./profiles";
 import { cpuScore, gpuScore } from "./scores";
@@ -57,23 +58,45 @@ function suitsBuild(category: Category, part: AnyPart, build: Build): boolean {
   return true;
 }
 
-function cheapestClean(catalog: Catalog, build: Build, category: Category, useCase: UseCase, prebook: boolean): AnyPart | undefined {
+const BRAND_PREMIUM_RUPEES = 1_500;
+const BRAND_PREMIUM_SHARE = 0.3;
+
+function preferredBrand<T extends AnyPart>(category: Category, byPrice: T[]): T | undefined {
+  const cheapest = byPrice[0]?.priceRupees;
+  if (cheapest == null) return byPrice[0];
+  const cap = cheapest + Math.max(BRAND_PREMIUM_RUPEES, cheapest * BRAND_PREMIUM_SHARE);
+  return byPrice
+    .filter((p) => p.priceRupees! <= cap)
+    .sort((a, b) => brandRank(category, a) - brandRank(category, b) || a.priceRupees! - b.priceRupees!)[0];
+}
+
+type Fill = (typeof FILL_ORDER)[number];
+type Completed = { build: Build; premiums: Partial<Record<Fill, number>> };
+
+function pickPart(catalog: Catalog, build: Build, category: Fill, useCase: UseCase, prebook: boolean, preferBrand: boolean) {
   const fitting = buyable(catalog[category] as AnyPart[], prebook)
     .filter((p) => meetsNeeds(category, p, useCase) && fitsCleanly(build, category, p, true))
     .sort((a, b) => a.priceRupees! - b.priceRupees!);
-  return fitting.find((p) => suitsBuild(category, p, build)) ?? fitting[0];
+  const suited = fitting.filter((p) => suitsBuild(category, p, build));
+  const pool = suited.length > 0 ? suited : fitting;
+  const part = preferBrand ? preferredBrand(category, pool) : pool[0];
+  return part ? { part, premium: part.priceRupees! - pool[0]!.priceRupees! } : undefined;
 }
 
-function completeBuild(catalog: Catalog, start: Build, useCase: UseCase, prebook: boolean): Build | null {
+function completeBuild(catalog: Catalog, start: Build, useCase: UseCase, prebook: boolean, preferred: ReadonlySet<Fill>): Completed | null {
   let build: Build = { ...start };
+  const premiums: Completed["premiums"] = {};
   for (const category of FILL_ORDER) {
-    const part = cheapestClean(catalog, build, category, useCase, prebook);
-    if (!part && category === "case" && buyable(catalog.case, true).length === 0) continue;
-    if (!part) return null;
-    build = { ...build, [category]: part } as Build;
+    const picked = pickPart(catalog, build, category, useCase, prebook, preferred.has(category));
+    if (!picked && category === "case" && buyable(catalog.case, true).length === 0) continue;
+    if (!picked) return null;
+    build = { ...build, [category]: picked.part } as Build;
+    premiums[category] = picked.premium;
   }
-  return build;
+  return { build, premiums };
 }
+
+const NO_BRANDS: ReadonlySet<Fill> = new Set();
 
 type Pair = { cpu: Cpu; gpu: Gpu | undefined; price: number; score: number };
 
@@ -91,8 +114,8 @@ function rankedPairs(catalog: Catalog, useCase: UseCase, prebook: boolean): Pair
   const pairs: Pair[] = [];
   for (const gpu of gpus) {
     for (const cpu of cpus) {
-      const g = gpu ? gpuValue(gpu) / maxGpu : 0;
-      const c = cpuScore(cpu, useCase.gaming) / maxCpu;
+      const g = gpu ? (gpuValue(gpu) / maxGpu) * brandFactor("gpu", gpu) : 0;
+      const c = (cpuScore(cpu, useCase.gaming) / maxCpu) * brandFactor("cpu", cpu);
       pairs.push({
         cpu,
         gpu,
@@ -104,10 +127,23 @@ function rankedPairs(catalog: Catalog, useCase: UseCase, prebook: boolean): Pair
   return pairs;
 }
 
-function tryPair(catalog: Catalog, pair: Pair, useCase: UseCase, prebook: boolean): Build | null {
+function tryPair(catalog: Catalog, pair: Pair, useCase: UseCase, prebook: boolean, preferred: ReadonlySet<Fill>): Completed | null {
   const start: Build = pair.gpu ? { gpu: pair.gpu } : {};
   if (!fitsCleanly(start, "cpu", pair.cpu)) return null;
-  return completeBuild(catalog, { ...start, cpu: pair.cpu }, useCase, prebook);
+  return completeBuild(catalog, { ...start, cpu: pair.cpu }, useCase, prebook, preferred);
+}
+
+function fitBudget(catalog: Catalog, pair: Pair, useCase: UseCase, prebook: boolean, budgetRupees: number): Build | null {
+  const preferred = new Set<Fill>(FILL_ORDER);
+  let result = tryPair(catalog, pair, useCase, prebook, preferred);
+  while (result && totalRupees(result.build) > budgetRupees) {
+    const premiums = result.premiums;
+    const [costliest] = [...preferred].sort((a, b) => (premiums[b] ?? 0) - (premiums[a] ?? 0));
+    if (!costliest || !premiums[costliest]) return null;
+    preferred.delete(costliest);
+    result = tryPair(catalog, pair, useCase, prebook, preferred);
+  }
+  return result?.build ?? null;
 }
 
 export type Recommendation =
@@ -123,8 +159,8 @@ export function recommendBuild(catalog: Catalog, useCaseId: UseCaseId, budgetRup
       .sort((a, b) => b.score - a.score || a.price - b.price);
 
     for (const pair of withinBudget.slice(0, MAX_ATTEMPTS)) {
-      const build = tryPair(catalog, pair, useCase, prebook);
-      if (build && totalRupees(build) <= budgetRupees) {
+      const build = fitBudget(catalog, pair, useCase, prebook, budgetRupees);
+      if (build) {
         return { ok: true, useCase: useCaseId, budgetRupees, build, totalRupees: totalRupees(build), issues: checkBuild(build) };
       }
     }
@@ -132,7 +168,7 @@ export function recommendBuild(catalog: Catalog, useCaseId: UseCaseId, budgetRup
 
   let cheapest: number | null = null;
   for (const pair of rankedPairs(catalog, useCase, true).sort((a, b) => a.price - b.price).slice(0, 60)) {
-    const build = tryPair(catalog, pair, useCase, true);
+    const build = tryPair(catalog, pair, useCase, true, NO_BRANDS)?.build;
     if (build) cheapest = Math.min(cheapest ?? Infinity, totalRupees(build));
   }
 
@@ -174,7 +210,7 @@ export function suggestParts(
 
   if (category === "gpu" || category === "cpu") {
     const score = (p: AnyPart) =>
-      category === "gpu" ? (gpuScore(p as Gpu) ?? 0) : cpuScore(p as Cpu, useCase.gaming);
+      (category === "gpu" ? (gpuScore(p as Gpu) ?? 0) : cpuScore(p as Cpu, useCase.gaming)) * brandFactor(category, p);
     const affordable = candidates.filter((p) => p.priceRupees! <= target);
     recommended = [...(affordable.length > 0 ? affordable : candidates)].sort(
       (a, b) => score(b) - score(a) || a.priceRupees! - b.priceRupees!,
@@ -187,12 +223,18 @@ export function suggestParts(
     }
   } else {
     const clean = candidates.filter((p) => fitsCleanly(build, category, p));
-    recommended = [...(clean.length > 0 ? clean : candidates)].sort((a, b) => a.priceRupees! - b.priceRupees!)[0];
-    if (recommended) reason = "The cheapest option that works with everything you've picked, with room to spare.";
+    const byPrice = [...(clean.length > 0 ? clean : candidates)].sort((a, b) => a.priceRupees! - b.priceRupees!);
+    recommended = preferredBrand(category, byPrice);
+    if (recommended) {
+      reason =
+        recommended === byPrice[0]
+          ? "The cheapest option that works with everything you've picked, with room to spare."
+          : "A brand we recommend for this part, close in price to the cheapest option, and it works with everything you've picked.";
+    }
   }
 
   const order = (o: (typeof options)[number]) => (o.part === recommended ? 0 : o.fits && o.meetsNeeds ? 1 : o.fits ? 2 : 3);
-  options.sort((a, b) => order(a) - order(b) || a.part.priceRupees! - b.part.priceRupees!);
+  options.sort((a, b) => order(a) - order(b) || brandRank(category, a.part) - brandRank(category, b.part) || a.part.priceRupees! - b.part.priceRupees!);
 
   return {
     category,

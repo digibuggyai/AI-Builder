@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  brandRank,
   problemsIfChosen,
   type Build,
   type Catalog,
@@ -14,7 +15,7 @@ import { activeCount, applyFilters, FACETS, facetViews, toggle, type FacetView, 
 import { CATEGORY_META, formatINR, specChips } from "@/lib/parts";
 
 type Part = PartByCategory[Category];
-type Sort = "price-asc" | "price-desc" | "name" | "stock";
+type Sort = "recommended" | "price-asc" | "price-desc" | "name" | "stock";
 
 type Props = {
   category: Category | null;
@@ -28,7 +29,7 @@ type Saved = { selected: Selected; range: PriceRange; sort: Sort; onlyFits: bool
 const memory = new Map<Category, Saved>();
 let sharedPlatform: string[] = [];
 
-const fresh = (): Saved => ({ selected: {}, range: { min: null, max: null }, sort: "stock", onlyFits: true });
+const fresh = (): Saved => ({ selected: {}, range: { min: null, max: null }, sort: "recommended", onlyFits: true });
 
 export function presetPlatform(platform: string | null) {
   sharedPlatform = platform ? [platform] : [];
@@ -138,6 +139,8 @@ function PickerBody({
       if (sort === "name") return a.part.name.localeCompare(b.part.name);
       if (sort === "price-desc") return (b.part.priceRupees ?? -1) - (a.part.priceRupees ?? -1);
       if (sort === "stock") return Number(b.part.inStock) - Number(a.part.inStock) || price(a.part) - price(b.part);
+      if (sort === "recommended")
+        return Number(b.part.inStock) - Number(a.part.inStock) || brandRank(category, a.part) - brandRank(category, b.part) || price(a.part) - price(b.part);
       return price(a.part) - price(b.part);
     });
     return { fits: rows.filter((r) => r.problems.length === 0), noFit: rows.filter((r) => r.problems.length > 0) };
@@ -210,6 +213,7 @@ function PickerBody({
                 onChange={(e) => setSort(e.target.value as Sort)}
                 className="h-10 appearance-none rounded-xl border border-border bg-background pr-8 pl-3 text-sm outline-none focus:border-accent"
               >
+                <option value="recommended">Recommended</option>
                 <option value="stock">In stock first</option>
                 <option value="price-asc">Price: low to high</option>
                 <option value="price-desc">Price: high to low</option>
