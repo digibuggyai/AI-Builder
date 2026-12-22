@@ -1,14 +1,15 @@
 "use client";
 
-import { ArrowRight, FileText } from "lucide-react";
+import { ArrowRight, FileDown, FileText } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
-import { lakhLabel, pageForRange, PREBUILDS, prebuildImage, prebuildMessage, prebuildPdf } from "@/lib/prebuilds";
+import { formatINR } from "@/lib/parts";
+import { pageForRange, PREBUILDS, prebuildImage, prebuildMessage, prebuildPdf, quotationPath, readyPrice, type ReadyPrices } from "@/lib/prebuilds";
 import { whatsappWith } from "@/lib/site";
 
-export function ReadyBuilds() {
+export function ReadyBuilds({ prices }: { prices: ReadyPrices | null }) {
   const [slug, setSlug] = useState(PREBUILDS[0].slug);
   const range = PREBUILDS.find((r) => r.slug === slug) ?? PREBUILDS[0];
 
@@ -24,7 +25,7 @@ export function ReadyBuilds() {
           </h2>
         </div>
         <p className="max-w-xs text-muted lg:text-right">
-          {PREBUILDS.reduce((n, r) => n + r.builds.length, 0)} tested builds across {PREBUILDS.length} uses. Message us and we&apos;ll confirm today&apos;s price.
+          {PREBUILDS.reduce((n, r) => n + r.builds.length, 0)} tested builds across {PREBUILDS.length} uses. Get a quotation with today&apos;s prices, or ask us on WhatsApp.
         </p>
       </div>
 
@@ -68,48 +69,62 @@ export function ReadyBuilds() {
       </div>
 
       <div role="tabpanel" className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {range.builds.map((b, i) => (
-          <article key={`${range.slug}-${i}`} className="flex flex-col overflow-hidden rounded-3xl border border-border bg-surface">
-            <div className="relative aspect-4/5 bg-[#0a0a0c]">
-              <Image
-                src={prebuildImage(range.slug, i)}
-                alt={`${lakhLabel(b.lakh)} ${range.name} build with ${b.cpu} and ${b.gpu}`}
-                fill
-                sizes="(min-width: 1024px) 370px, (min-width: 640px) 50vw, 100vw"
-                className="object-cover"
-              />
-            </div>
-            <div className="flex flex-1 flex-col p-5">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="font-display text-2xl font-bold tracking-tight tabular-nums">{lakhLabel(b.lakh)}</h3>
-                <span className="text-xs font-medium text-dim">{range.name}</span>
+        {range.builds.map((b, i) => {
+          const price = readyPrice(prices, b.id, b.lakh);
+          return (
+            <article key={b.id} className="flex flex-col overflow-hidden rounded-3xl border border-border bg-surface">
+              <div className="relative aspect-4/5 bg-[#0a0a0c]">
+                <Image
+                  src={prebuildImage(range.slug, i)}
+                  alt={`${b.name} build with ${b.cpu} and ${b.gpu}`}
+                  fill
+                  sizes="(min-width: 1024px) 370px, (min-width: 640px) 50vw, 100vw"
+                  className="object-cover"
+                />
               </div>
-              <dl className="mt-3 mb-5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
-                {(
-                  [
-                    ["CPU", b.cpu],
-                    ["GPU", b.gpu],
-                    ["RAM", b.ram],
-                    ["SSD", b.storage],
-                  ] as const
-                ).map(([k, v]) => (
-                  <div key={k} className="contents">
-                    <dt className="text-dim">{k}</dt>
-                    <dd className="min-w-0">{v}</dd>
+              <div className="flex flex-1 flex-col p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-display text-xl font-bold tracking-tight">{b.name}</h3>
+                  <div className="text-right">
+                    <p className="font-display text-xl font-bold tabular-nums">{formatINR(price.rupees)}</p>
+                    <p className={`text-[11px] font-medium ${price.live ? "text-ok" : "text-dim"}`}>{price.live ? "Today's price" : "Listed price"}</p>
                   </div>
-                ))}
-              </dl>
-              <a
-                href={whatsappWith(prebuildMessage(range, b))}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1fbe5b]"
-              >
-                <WhatsAppIcon className="size-4" /> Ask about this build
-              </a>
-            </div>
-          </article>
-        ))}
+                </div>
+                <dl className="mt-3 mb-5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
+                  {(
+                    [
+                      ["CPU", b.cpu],
+                      ["GPU", b.gpu],
+                      ["RAM", b.ram],
+                      ["SSD", b.storage],
+                    ] as const
+                  ).map(([k, v]) => (
+                    <div key={k} className="contents">
+                      <dt className="text-dim">{k}</dt>
+                      <dd className="min-w-0">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="mt-auto grid grid-cols-2 gap-2">
+                  <Link
+                    href={quotationPath(b.id)}
+                    className="btn-secondary inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold"
+                  >
+                    <FileDown className="size-4" aria-hidden /> Quotation
+                  </Link>
+                  <a
+                    href={whatsappWith(prebuildMessage(b, price))}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1fbe5b]"
+                  >
+                    <WhatsAppIcon className="size-4" /> Ask us
+                  </a>
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

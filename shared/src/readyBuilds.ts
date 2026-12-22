@@ -168,6 +168,12 @@ export const READY_BUILDS: ReadyBuild[] = [
   b("white", "Elite", "White Elite", 2.2, slots("r7-9700x", "b850-gaming-plus", "lancer-white-16", "colorful-5060ti-duo-16", "sn7100-1tb", "a850gl-white", "coreliquid-white", "h570-white")),
 ];
 
+export const READY_SCORES: Record<string, { cpu: [number, number]; gpu: number }> = {
+  "gaming-starter": { cpu: [2592, 13590], gpu: 93511 },
+  "gaming-pro": { cpu: [2500, 14950], gpu: 121307 },
+  "gaming-elite": { cpu: [3006, 17640], gpu: 136261 },
+};
+
 export type PartStatus = "ready" | "no-price" | "similar" | "missing";
 
 type CatalogPart = PartBase;

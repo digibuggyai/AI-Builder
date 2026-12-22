@@ -4,6 +4,7 @@ import {
   type Catalog,
   type Category,
   checkBuild,
+  checkReadyBuilds,
   type PartByCategory,
   PREBUILD_PAGES,
   PREBUILDS,
@@ -117,7 +118,7 @@ export const TOOLS: ToolDefinition[] = [
     function: {
       name: "ready_builds",
       description:
-        "List Digibuggy's tested ready builds from the store brochures, with starting prices and a link to their page. Mention one when it closely fits the customer, especially for white builds or when they want a proven setup.",
+        "List Digibuggy's tested ready builds from the store brochures, with today's price when every part is priced (otherwise the listed price), a link to their page and a link to a downloadable quotation. Mention one when it closely fits the customer, especially for white builds or when they want a proven setup.",
       strict: true,
       parameters: {
         type: "object",
@@ -246,14 +247,26 @@ function check(catalog: Catalog, args: Record<Category, string | null> & { label
   };
 }
 
-function readyBuilds(args: { use: string | null; max_price_rupees: number | null }): ToolOutcome {
+function readyBuilds(catalog: Catalog, args: { use: string | null; max_price_rupees: number | null }): ToolOutcome {
+  const live = new Map(checkReadyBuilds(catalog).builds.map((c) => [c.build.id, c.complete ? c.totalRupees + 2_000 : null]));
   const builds = PREBUILDS.filter((r) => !args.use || r.slug === args.use).flatMap((r) => {
     const page = PREBUILD_PAGES.find((p) => p.range === r.slug);
     return r.builds
-      .filter((b) => args.max_price_rupees == null || b.lakh * 100_000 <= args.max_price_rupees)
-      .map(({ lakh, ...parts }) => ({ kind: r.name, use: r.use, fromRupees: Math.round(lakh * 100_000), ...parts, page: page ? `${SITE_URL}/builds/${page.path}` : null }));
+      .map(({ id, lakh, ...parts }) => {
+        const today = live.get(id) ?? null;
+        return {
+          kind: r.name,
+          use: r.use,
+          ...parts,
+          priceRupees: today ?? Math.round(lakh * 100_000),
+          priceIs: today != null ? "today's price incl. GST and assembly" : "listed price; the store confirms today's price",
+          page: page ? `${SITE_URL}/builds/${page.path}` : null,
+          quotation: `${SITE_URL}/quotation/${id}`,
+        };
+      })
+      .filter((b) => args.max_price_rupees == null || b.priceRupees <= args.max_price_rupees);
   });
-  return { result: { note: "Brochure prices are starting prices; the store confirms today's price.", builds } };
+  return { result: { builds } };
 }
 
 export function runTool(catalog: Catalog, name: string, rawArgs: string): ToolOutcome {
@@ -271,7 +284,7 @@ export function runTool(catalog: Catalog, name: string, rawArgs: string): ToolOu
     case "check_build":
       return check(catalog, args as Parameters<typeof check>[1]);
     case "ready_builds":
-      return readyBuilds(args as Parameters<typeof readyBuilds>[0]);
+      return readyBuilds(catalog, args as Parameters<typeof readyBuilds>[1]);
     case "offer_choices": {
       const choices = ((args as { choices: string[] }).choices ?? []).map((c) => c.trim()).filter(Boolean).slice(0, 5);
       return { result: { shown: choices.length }, choices };

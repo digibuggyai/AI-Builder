@@ -488,6 +488,22 @@ em {
   .break-inside-avoid {
     break-inside: avoid;
   }
+  @page quotation {
+    size: A4;
+    margin: 0;
+  }
+  .quote-sheet {
+    page: quotation;
+    width: 210mm;
+    height: 297mm;
+    min-height: 0;
+    break-after: page;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .quote-sheet:last-child {
+    break-after: auto;
+  }
 }
 
 @property --chat-angle {

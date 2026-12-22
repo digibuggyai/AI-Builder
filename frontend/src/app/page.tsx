@@ -10,6 +10,7 @@ import { HeroModes } from "@/components/ModeCards";
 import { PcAnatomy, type PartStats } from "@/components/PcAnatomy";
 import { ReadyBuilds } from "@/components/ReadyBuilds";
 import { getCatalog } from "@/lib/catalog";
+import { getReadyPrices } from "@/lib/readyPrices";
 import { formatINR } from "@/lib/parts";
 import { SITE, whatsappWith } from "@/lib/site";
 import whitePc from "../../public/builds/white.jpg";
@@ -70,6 +71,10 @@ function Eyebrow({ children, light }: { children: React.ReactNode; light?: boole
   return (
     <p className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${light ? "text-white/60" : "text-muted"}`}>{children}</p>
   );
+}
+
+async function ReadyBuildsWithPrices() {
+  return <ReadyBuilds prices={await getReadyPrices()} />;
 }
 
 async function AnatomyWithStats() {
@@ -274,7 +279,9 @@ export default function HomePage() {
         <AnatomyWithStats />
       </Suspense>
 
-      <ReadyBuilds />
+      <Suspense fallback={<ReadyBuilds prices={null} />}>
+        <ReadyBuildsWithPrices />
+      </Suspense>
 
       <Suspense fallback={null}>
         <GoogleReviews />
