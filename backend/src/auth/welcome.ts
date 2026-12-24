@@ -36,7 +36,7 @@ export function sendLoginDetails(opts: { kind: "new" | "reset"; email: string; n
         heading: "First sign-in",
         lines: [
           "1. Sign in with the temporary password above.",
-          "2. Choose your own password: at least 12 characters, with letters and numbers.",
+          "2. Choose your own password: at least 8 characters, with letters and numbers.",
           kind === "new"
             ? "3. Scan the QR code with Google Authenticator or Microsoft Authenticator to turn on 2-step verification."
             : "3. Enter the 6-digit code from your authenticator app as usual.",

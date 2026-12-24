@@ -5,7 +5,7 @@ import { useState } from "react";
 import { ApiError, type Staff, post } from "./api";
 
 export const FIELD = "w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-accent";
-export const PASSWORD_HELP = "At least 12 characters with letters and numbers. Avoid common words and your email name.";
+export const PASSWORD_HELP = "At least 8 characters with letters and numbers. Avoid common words and your email name.";
 
 export function PasswordInput({ name, autoComplete, minLength }: { name: string; autoComplete: string; minLength?: number }) {
   const [show, setShow] = useState(false);
@@ -208,11 +208,11 @@ export function StaffLogin({ onSignedIn, expired }: { onSignedIn: (token: string
             <p className="mt-1 text-sm text-muted">You signed in with a temporary password. {PASSWORD_HELP}</p>
             <label className="mt-6 block">
               <span className="mb-1.5 block text-sm text-muted">New password</span>
-              <PasswordInput name="password" autoComplete="new-password" minLength={12} />
+              <PasswordInput name="password" autoComplete="new-password" minLength={8} />
             </label>
             <label className="mt-3 block">
               <span className="mb-1.5 block text-sm text-muted">Type it again</span>
-              <PasswordInput name="confirm" autoComplete="new-password" minLength={12} />
+              <PasswordInput name="confirm" autoComplete="new-password" minLength={8} />
             </label>
             {errorLine}
             <button disabled={busy} className="btn-primary mt-6 w-full rounded-lg px-4 py-2.5 text-sm font-semibold">

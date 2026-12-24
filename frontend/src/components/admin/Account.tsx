@@ -86,11 +86,11 @@ export function Account({ token, user, onSession, onLogout }: Props) {
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm text-muted">New password</span>
-              <PasswordInput name="password" autoComplete="new-password" minLength={12} />
+              <PasswordInput name="password" autoComplete="new-password" minLength={8} />
             </label>
             <label className="block">
               <span className="mb-1.5 block text-sm text-muted">Type it again</span>
-              <PasswordInput name="confirm" autoComplete="new-password" minLength={12} />
+              <PasswordInput name="confirm" autoComplete="new-password" minLength={8} />
             </label>
             <div className="sm:col-span-3">
               {errorFor("password")}

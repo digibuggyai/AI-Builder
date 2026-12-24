@@ -23,7 +23,7 @@ export const burnPasswordCheck = async (password: string) => verifyPassword(pass
 const COMMON = ["password", "qwerty", "admin", "welcome", "letmein", "digibuggy", "nehruplace", "12345678", "87654321"];
 
 export function passwordProblem(password: string, email = "") {
-  if (password.length < 12) return "Password must be at least 12 characters.";
+  if (password.length < 8) return "Password must be at least 8 characters.";
   if (password.length > 128) return "Password must be 128 characters or fewer.";
   if (!/[a-z]/i.test(password) || !/\d/.test(password)) return "Password must include letters and numbers.";
   const lower = password.toLowerCase();
