@@ -4,6 +4,7 @@ import { z } from "zod";
 import { clientIp, rateLimit } from "../auth/limits";
 import { TEMP_PASSWORD_TTL_MS, generateTempPassword, hashPassword } from "../auth/password";
 import { type StaffEnv, audit, findStaff, findStaffByEmail, requireAdmin, updateStaff } from "../auth/session";
+import { sendLoginDetails } from "../auth/welcome";
 import { db } from "../context";
 import { AUDIT_CATEGORIES, STAFF_ROLES, type StaffUser, staffAudit, staffUsers } from "../db";
 
@@ -43,6 +44,7 @@ const newStaff = z.object({
     .transform((s) => s.replace(/[\r\n<>]/g, "") || null)
     .nullish(),
   role: z.enum(STAFF_ROLES, { message: "Choose a role: admin or sales." }),
+  notify: z.boolean().default(true),
 });
 
 const idParam = (raw: string) => {
@@ -59,9 +61,10 @@ staffRoutes.post("/admin/staff", requireAdmin, inviteLimit, async (c) => {
   const me = c.get("staff");
   const parsed = newStaff.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Check the form." }, 400);
-  const { email, name, role } = parsed.data;
+  const { email, name, role, notify } = parsed.data;
   if (await findStaffByEmail(email)) return c.json({ error: "That email already has an account." }, 409);
   const password = generateTempPassword();
+  const expiresAt = new Date(Date.now() + TEMP_PASSWORD_TTL_MS);
   const [user] = await db
     .insert(staffUsers)
     .values({
@@ -70,11 +73,12 @@ staffRoutes.post("/admin/staff", requireAdmin, inviteLimit, async (c) => {
       role,
       passwordHash: await hashPassword(password),
       mustChangePassword: true,
-      passwordExpiresAt: new Date(Date.now() + TEMP_PASSWORD_TTL_MS),
+      passwordExpiresAt: expiresAt,
     })
     .returning();
-  await audit(email, "Account created", role, clientIp(c), me.email);
-  return c.json({ user: listView(user!), password }, 201);
+  const emailed = notify ? await sendLoginDetails({ kind: "new", email, name: name ?? null, role, password, expiresAt, by: me.name ?? me.email }) : false;
+  await audit(email, "Account created", `${role}; ${emailed ? "login details emailed" : "login details not emailed"}`, clientIp(c), me.email);
+  return c.json({ user: listView(user!), password, emailed }, 201);
 });
 
 const roleChange = z.object({ role: z.enum(STAFF_ROLES, { message: "Choose a role: admin or sales." }) });
@@ -101,16 +105,18 @@ staffRoutes.post("/admin/staff/:id/new-password", requireAdmin, inviteLimit, asy
   const user = id ? await findStaff(id) : null;
   if (!user) return c.json({ error: "Account not found." }, 404);
   const password = generateTempPassword();
+  const expiresAt = new Date(Date.now() + TEMP_PASSWORD_TTL_MS);
   await updateStaff(user.id, {
     passwordHash: await hashPassword(password),
     mustChangePassword: true,
-    passwordExpiresAt: new Date(Date.now() + TEMP_PASSWORD_TTL_MS),
+    passwordExpiresAt: expiresAt,
     failedLogins: 0,
     lockedUntil: null,
     tokenVersion: user.tokenVersion + 1,
   });
-  await audit(user.email, "New temporary password", "signed out everywhere", clientIp(c), me.email);
-  return c.json({ password });
+  const emailed = await sendLoginDetails({ kind: "reset", email: user.email, name: user.name, role: user.role, password, expiresAt, by: me.name ?? me.email });
+  await audit(user.email, "New temporary password", `signed out everywhere; ${emailed ? "emailed" : "not emailed"}`, clientIp(c), me.email);
+  return c.json({ password, emailed });
 });
 
 staffRoutes.post("/admin/staff/:id/reset-2fa", requireAdmin, async (c) => {

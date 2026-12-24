@@ -46,7 +46,16 @@ function render(title: string, blocks: EmailBlock[]) {
   return { text: text.join("\n"), html: html.join("") };
 }
 
-export async function sendEmail(to: string[], subject: string, blocks: EmailBlock[]) {
+const DEFAULT_FROM = "Digibuggy Leads <onboarding@resend.dev>";
+
+export function sender(name?: string) {
+  const from = process.env.LEADS_EMAIL_FROM ?? DEFAULT_FROM;
+  if (!name) return from;
+  const address = from.match(/<([^>]+)>/)?.[1] ?? from.trim();
+  return `${name} <${address}>`;
+}
+
+export async function sendEmail(to: string[], subject: string, blocks: EmailBlock[], from = sender()) {
   const key = process.env.RESEND_API_KEY;
   const recipients = [...new Set(to.map((t) => t.toLowerCase()))];
   if (!key || recipients.length === 0) {
@@ -58,7 +67,7 @@ export async function sendEmail(to: string[], subject: string, blocks: EmailBloc
     const res = await fetch(RESEND_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: process.env.LEADS_EMAIL_FROM ?? "Digibuggy Leads <onboarding@resend.dev>", to: recipients, subject, text, html }),
+      body: JSON.stringify({ from, to: recipients, subject, text, html }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) {

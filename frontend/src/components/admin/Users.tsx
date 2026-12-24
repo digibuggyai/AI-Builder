@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
+import { Check, Copy, Mail, MailWarning, RefreshCw, ShieldCheck, ShieldOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { type Staff, type StaffRole, call, post, when } from "./api";
@@ -19,7 +19,7 @@ type Member = {
   createdAt: string;
 };
 
-type Issued = { email: string; password: string };
+type Issued = { email: string; password: string; emailed: boolean | null };
 
 const ROLES: { id: StaffRole; label: string; help: string }[] = [
   { id: "admin", label: "Admin", help: "Everything: leads, prices and stock, users and the activity log." },
@@ -29,7 +29,7 @@ const ROLES: { id: StaffRole; label: string; help: string }[] = [
 const roleLabel = (role: StaffRole) => ROLES.find((r) => r.id === role)!.label;
 const message = (err: unknown) => (err instanceof Error ? err.message : undefined);
 
-function LoginDetails({ email, password, onDone }: Issued & { onDone: () => void }) {
+function LoginDetails({ email, password, emailed, onDone }: Issued & { onDone: () => void }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -45,7 +45,20 @@ function LoginDetails({ email, password, onDone }: Issued & { onDone: () => void
   return (
     <div role="status" className="rounded-2xl border border-accent/40 bg-accent-tint p-5">
       <p className="font-semibold break-all">Login details for {email}</p>
-      <p className="mt-1 text-sm text-muted">Send these privately, not in a group chat. The password is shown only now and works for 72 hours.</p>
+      {emailed ? (
+        <p className="mt-2 flex items-start gap-2 rounded-lg bg-ok-tint px-3 py-2 text-sm text-ok">
+          <Mail className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>Emailed to {email}. Ask them to check spam if it hasn&apos;t arrived in a few minutes.</span>
+        </p>
+      ) : (
+        emailed === false && (
+          <p className="mt-2 flex items-start gap-2 rounded-lg bg-warn-tint px-3 py-2 text-sm text-warn">
+            <MailWarning className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>Not emailed. Copy the details below and send them privately.</span>
+          </p>
+        )
+      )}
+      <p className="mt-2 text-sm text-muted">Shown only now as a backup. The password works for 72 hours. Never share it in a group chat.</p>
       <p className="mt-3 rounded-lg border border-border bg-surface px-3 py-2.5 text-center text-lg font-semibold tracking-wide select-all">{password}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={copy} className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium">
@@ -95,8 +108,13 @@ export function Users({ token, me }: { token: string; me: Staff }) {
     const f = new FormData(form);
     setBusy("add");
     try {
-      const r = await post<{ user: Member; password: string }>(token, "/admin/staff", { email: f.get("email"), name: f.get("name"), role: f.get("role") });
-      setIssued({ email: r.user.email, password: r.password });
+      const r = await post<{ user: Member; password: string; emailed: boolean }>(token, "/admin/staff", {
+        email: f.get("email"),
+        name: f.get("name"),
+        role: f.get("role"),
+        notify: f.get("notify") === "on",
+      });
+      setIssued({ email: r.user.email, password: r.password, emailed: r.emailed });
       form.reset();
       toast.success(`${roleLabel(r.user.role)} account created`, r.user.email);
       void load();
@@ -133,9 +151,9 @@ export function Users({ token, me }: { token: string; me: Staff }) {
     );
 
   const newPassword = (m: Member) =>
-    run(m, `Give ${m.email} a new temporary password? Their current password stops working and they're signed out everywhere. Their 2FA stays as it is.`, async () => {
-      const r = await post<{ password: string }>(token, `/admin/staff/${m.id}/new-password`, {});
-      setIssued({ email: m.email, password: r.password });
+    run(m, `Give ${m.email} a new temporary password? We'll email it to them. Their current password stops working and they're signed out everywhere. Their 2FA stays as it is.`, async () => {
+      const r = await post<{ password: string; emailed: boolean }>(token, `/admin/staff/${m.id}/new-password`, {});
+      setIssued({ email: m.email, password: r.password, emailed: r.emailed });
     });
 
   const resetTwoFactor = (m: Member) =>
@@ -196,11 +214,18 @@ export function Users({ token, me }: { token: string; me: Staff }) {
                   ))}
                 </div>
               </fieldset>
+              <label className="flex cursor-pointer items-start gap-3 text-sm">
+                <input type="checkbox" name="notify" defaultChecked className="mt-0.5 size-4 accent-accent" />
+                <span>
+                  <span className="block font-medium">Email the login details to them</span>
+                  <span className="text-muted">Sign-in link, email and temporary password.</span>
+                </span>
+              </label>
             </div>
             <button disabled={busy === "add"} className="btn-primary mt-4 w-full rounded-lg px-4 py-2.5 text-sm font-semibold">
               {busy === "add" ? "Creating…" : "Create account"}
             </button>
-            <p className="mt-3 text-xs text-muted">You get a temporary password to send them. At first sign-in they set up 2FA and choose their own.</p>
+            <p className="mt-3 text-xs text-muted">The temporary password works for 72 hours. At first sign-in they set up 2FA and choose their own password.</p>
           </form>
         </div>
 
