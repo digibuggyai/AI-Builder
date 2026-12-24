@@ -305,7 +305,7 @@ function PickerBody({
       </div>
 
       {sheetOpen && (
-        <div className="absolute inset-0 z-10 flex flex-col justify-end bg-black/40 lg:hidden" onClick={() => setSheetOpen(false)}>
+        <div className="absolute inset-0 z-10 flex flex-col justify-end bg-navy-deep/50 lg:hidden" onClick={() => setSheetOpen(false)}>
           <div
             role="dialog"
             aria-label="Filters"

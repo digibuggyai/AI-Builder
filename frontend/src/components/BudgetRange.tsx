@@ -14,7 +14,7 @@ export function BudgetRange({ value, onChange, hint }: { value: Range; onChange:
   return (
     <div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="font-display text-4xl font-bold tracking-[-0.03em] tabular-nums sm:text-6xl">
+        <p className="font-display text-4xl font-bold tracking-[-0.02em] tabular-nums sm:text-6xl">
           {lakh(value.min)} <span className="text-dim">–</span> {lakh(value.max)}
         </p>
         {hint && <span className="rounded-full bg-accent-tint px-2.5 py-1 text-xs font-semibold text-accent-text">{hint}</span>}

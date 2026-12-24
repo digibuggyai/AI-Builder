@@ -26,7 +26,7 @@ export default function NotFound() {
       </p>
 
       <p className="text-xs font-semibold tracking-[0.16em] text-accent-text uppercase">Error 404</p>
-      <h1 className="mt-3 max-w-2xl font-display text-[clamp(34px,6vw,60px)] leading-[1.03] font-bold tracking-[-0.035em]">
+      <h1 className="mt-3 max-w-2xl font-display text-[clamp(34px,6vw,60px)] leading-[1.03] font-bold tracking-[-0.02em]">
         This page isn&apos;t part of the build.
       </h1>
       <p className="mt-4 max-w-md text-lg text-muted">

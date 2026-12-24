@@ -125,7 +125,7 @@ function BookingSheet({ build, partsTotal, onClose }: { build: Priced; partsTota
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
       aria-labelledby="booking-title"
-      className="no-print m-auto w-[min(100%-2rem,460px)] rounded-3xl border border-border bg-surface p-0 text-foreground shadow-2xl backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
+      className="no-print m-auto w-[min(100%-2rem,460px)] rounded-3xl border border-border bg-surface p-0 text-foreground shadow-2xl backdrop:bg-navy-deep/60 backdrop:backdrop-blur-[2px]"
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">

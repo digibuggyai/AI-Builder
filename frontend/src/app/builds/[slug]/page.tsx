@@ -106,7 +106,7 @@ export default async function BuildRangePage({ params }: { params: Params }) {
 
       <header className="mt-6 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
         <div className="max-w-2xl">
-          <h1 className="font-display text-[clamp(32px,4.4vw,54px)] leading-[1.04] font-bold tracking-[-0.035em]">
+          <h1 className="font-display text-[clamp(32px,4.4vw,54px)] leading-[1.04] font-bold tracking-[-0.02em]">
             {page.heading}
             <span className="block text-dim">from {lakhLabel(Math.min(...range.builds.map((b) => b.lakh)))}</span>
           </h1>

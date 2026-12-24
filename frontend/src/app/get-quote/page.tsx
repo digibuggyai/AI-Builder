@@ -18,10 +18,10 @@ export default function GetQuotePage() {
   const consult = SITE.consultUrl ?? whatsappWith(`Hi Digibuggy, I'd like to book the ₹${SITE.consultRupees} expert consultation for a new PC.`);
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:pb-24">
-      <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Get a quote</p>
+      <p className="text-[11px] font-semibold tracking-[0.16em] text-highlight uppercase">Get a quote</p>
       <div className="mt-3 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-14">
         <div>
-          <h1 className="max-w-2xl font-display text-[clamp(32px,4.4vw,54px)] leading-[1.04] font-bold tracking-[-0.035em]">
+          <h1 className="max-w-2xl font-display text-[clamp(32px,4.4vw,54px)] leading-[1.04] font-bold tracking-[-0.02em]">
             Tell us what you need.
             <span className="block text-dim">We&apos;ll price it.</span>
           </h1>
@@ -57,7 +57,7 @@ export default function GetQuotePage() {
       </div>
 
       <div className="mt-20 border-t border-border pt-12">
-        <h2 className="font-display text-[clamp(26px,3vw,38px)] leading-[1.05] font-bold tracking-[-0.03em]">
+        <h2 className="font-display text-[clamp(26px,3vw,38px)] leading-[1.05] font-bold tracking-[-0.02em]">
           Rather build it yourself?
           <span className="block text-dim">Pick how much you want to decide.</span>
         </h2>

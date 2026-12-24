@@ -62,11 +62,11 @@ export async function GoogleReviews() {
     <section id="reviews" aria-labelledby="reviews-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:pb-24">
       <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Reviews on Google</p>
-          <h2 id="reviews-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.035em]">
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-highlight uppercase">Reviews on Google</p>
+          <h2 id="reviews-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
             What our customers
             <br />
-            <span className="text-dim">say about us.</span>
+            <span className="text-highlight">say about us.</span>
           </h2>
         </div>
         <div className="flex items-center gap-4 rounded-2xl bg-surface-2 px-5 py-4">

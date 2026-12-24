@@ -143,7 +143,7 @@ function ChatLauncher({ raised, quiet, onOpen }: { raised: boolean; quiet: boole
       aria-label="Chat with our PC assistant"
       title="Chat with our PC assistant"
       style={quiet ? { animationDelay: "0s" } : undefined}
-      className={`chat-launcher group right-4 z-40 inline-flex h-14 min-w-14 items-center justify-center rounded-full bg-[#141416] px-[18px] text-sm font-semibold text-white sm:right-6 ${
+      className={`chat-launcher group right-4 z-40 inline-flex h-14 min-w-14 items-center justify-center rounded-full bg-navy px-[18px] text-sm font-semibold text-white sm:right-6 ${
         raised ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-6" : "bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6"
       }`}
     >

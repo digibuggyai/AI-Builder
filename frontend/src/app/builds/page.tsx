@@ -26,7 +26,7 @@ export default function BuildsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:pb-24">
       <JsonLd data={schema} />
-      <h1 className="max-w-2xl font-display text-[clamp(32px,4.4vw,54px)] leading-[1.04] font-bold tracking-[-0.035em]">
+      <h1 className="max-w-2xl font-display text-[clamp(32px,4.4vw,54px)] leading-[1.04] font-bold tracking-[-0.02em]">
         Custom PC builds
         <span className="block text-dim">for every use and budget.</span>
       </h1>

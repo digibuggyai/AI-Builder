@@ -66,7 +66,7 @@ const faqs = [
 
 function Eyebrow({ children, light }: { children: React.ReactNode; light?: boolean }) {
   return (
-    <p className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${light ? "text-white/60" : "text-muted"}`}>{children}</p>
+    <p className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${light ? "text-gold" : "text-highlight"}`}>{children}</p>
   );
 }
 
@@ -81,10 +81,10 @@ function BeginOptions() {
       <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
           <Eyebrow>Where to start</Eyebrow>
-          <h2 id="begin-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.035em]">
+          <h2 id="begin-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
             Two ways to begin
             <br />
-            <span className="text-dim">your build.</span>
+            <span className="text-highlight">your build.</span>
           </h2>
         </div>
         <p className="max-w-xs text-muted lg:text-right">Plan it yourself in a few minutes, or sit down with one of our build experts first.</p>
@@ -101,7 +101,7 @@ function BeginOptions() {
             </span>
             <span className="rounded-full bg-ok-tint px-3 py-1 text-xs font-semibold text-ok">Free</span>
           </div>
-          <h3 className="mt-8 font-display text-3xl font-bold tracking-[-0.03em]">Get a quote</h3>
+          <h3 className="mt-8 font-display text-3xl font-bold tracking-[-0.02em]">Get a quote</h3>
           <p className="mt-2 max-w-sm text-muted">
             Tell us your budget and what the PC is for. Our build team sends you a full price list, or you can build it yourself online.
           </p>
@@ -117,11 +117,11 @@ function BeginOptions() {
           href={consult}
           target="_blank"
           rel="noopener noreferrer"
-          className="group relative isolate flex min-h-[300px] flex-col overflow-hidden rounded-3xl bg-[#0a0a0c] p-6 text-white transition-transform hover:-translate-y-1 sm:p-8"
+          className="group relative isolate flex min-h-[300px] flex-col overflow-hidden rounded-3xl bg-[linear-gradient(160deg,#00234c_0%,#00183a_55%,#001229_100%)] p-6 text-white transition-transform hover:-translate-y-1 sm:p-8"
         >
           <div
             aria-hidden
-            className="absolute -right-24 -bottom-24 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(245_160_40/0.45),transparent)]"
+            className="absolute -right-24 -bottom-24 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.28),transparent)]"
           />
           <div className="flex items-start justify-between">
             <span className="grid size-12 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
@@ -129,13 +129,13 @@ function BeginOptions() {
             </span>
             <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-ink">{formatINR(SITE.consultRupees)}</span>
           </div>
-          <h3 className="mt-8 font-display text-3xl font-bold tracking-[-0.03em]">Talk to an expert</h3>
+          <h3 className="mt-8 font-display text-3xl font-bold tracking-[-0.02em]">Talk to an expert</h3>
           <p className="mt-2 max-w-sm text-white/70">
             Not sure what you need? A Digibuggy build expert plans the PC with you, around your work, your games and your budget.
           </p>
           <span className="mt-auto inline-flex items-center gap-2 pt-8 font-semibold">
             Book a consultation
-            <span className="grid size-8 place-items-center rounded-full bg-white text-[#111] transition-colors group-hover:bg-accent group-hover:text-accent-ink">
+            <span className="grid size-8 place-items-center rounded-full bg-white text-navy transition-colors group-hover:bg-accent group-hover:text-accent-ink">
               <ArrowUpRight className="size-4" aria-hidden />
             </span>
           </span>
@@ -155,23 +155,23 @@ export default function HomePage() {
   return (
     <>
       <JsonLd data={faqSchema} />
-      <section className="relative isolate overflow-hidden bg-[#0a0a0c] text-white">
+      <section className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#00234c_0%,#00183a_55%,#001229_100%)] text-white">
         <div
           aria-hidden
-          className="absolute -bottom-56 -left-32 -z-10 size-[640px] rounded-full bg-[radial-gradient(closest-side,rgb(245_160_40/0.42),transparent)]"
+          className="absolute -bottom-56 -left-32 -z-10 size-[640px] rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.22),transparent)]"
         />
         <div className="relative mx-auto flex min-h-[min(100svh,860px)] max-w-6xl px-5 pt-32 pb-12">
           <LivePc className="pc-fade absolute top-1/2 right-[-20%] -z-10 w-[90%] -translate-y-1/2 opacity-35 sm:right-[-6%] sm:w-[62%] lg:right-0 lg:w-[min(48%,560px)] lg:opacity-100" />
             <div className="flex flex-col justify-between gap-16 self-stretch">
               <div>
                 <h1 className="max-w-xl">
-                  <span className="block font-display text-[clamp(38px,5.2vw,68px)] leading-[1.02] font-bold tracking-[-0.04em]">
+                  <span className="block font-display text-[clamp(38px,5.2vw,68px)] leading-[1.02] font-bold tracking-[-0.025em]">
                     Build a PC that
                     <br />
-                    <span className="text-white/50">works the first time.</span>
+                    <span className="text-gold">works the first time.</span>
                   </span>
                 </h1>
-                <p className="mt-5 max-w-md text-white/70">
+                <p className="mt-5 max-w-md text-[#d5dde8]">
                   The AI PC builder for India. Tell it what you need, or pick every part yourself. Each part is checked against the rest, with live prices in rupees.
                 </p>
                 <HeroModes />
@@ -183,8 +183,8 @@ export default function HomePage() {
                   [`${SITE.warrantyYears} yr`, "warranty on every build"],
                 ].map(([n, label]) => (
                   <div key={label}>
-                    <dt className="font-display text-2xl font-bold">{n}</dt>
-                    <dd className="text-sm text-white/60">{label}</dd>
+                    <dt className="font-display text-2xl font-bold text-gold">{n}</dt>
+                    <dd className="text-sm text-[#d5dde8]/75">{label}</dd>
                   </div>
                 ))}
               </dl>
@@ -197,10 +197,10 @@ export default function HomePage() {
       <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:py-24">
         <div className="max-w-2xl sm:ml-auto sm:text-right">
           <Eyebrow>What gets checked</Eyebrow>
-          <h2 className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.035em]">
+          <h2 className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
             Most builders check the socket.
             <br />
-            <span className="text-dim">We check eighteen things.</span>
+            <span className="text-highlight">We check eighteen things.</span>
           </h2>
           <p className="mt-4 text-muted">Size, power, heat and memory, every time you add a part.</p>
         </div>
@@ -215,8 +215,8 @@ export default function HomePage() {
               placeholder="blur"
               className="scale-[1.35] object-cover object-[62%_55%]"
             />
-            <span className="absolute top-4 right-4 inline-flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-[#15140f] shadow-lg">
-              <span className="grid size-6 place-items-center rounded-full bg-[#15140f] text-white">
+            <span className="absolute top-4 right-4 inline-flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-navy shadow-lg">
+              <span className="grid size-6 place-items-center rounded-full bg-navy text-gold">
                 <Check className="size-3" strokeWidth={3} aria-hidden />
               </span>
               Built at Digibuggy
@@ -224,12 +224,12 @@ export default function HomePage() {
           </div>
 
           <div className="grid gap-4">
-            <div className="flex min-h-[190px] flex-col justify-between rounded-3xl bg-[linear-gradient(150deg,#ffc95c,#f59a2a_55%,#ec6e1f)] p-6 text-[#1f1203]">
+            <div className="flex min-h-[190px] flex-col justify-between rounded-3xl bg-gold p-6 text-navy">
               <span className="font-display text-6xl leading-none font-bold tracking-tight">18</span>
               <span className="text-sm font-medium">compatibility checks on every build</span>
             </div>
             <div className="flex min-h-[210px] flex-col justify-between rounded-3xl bg-surface-2 p-6">
-              <span className="grid size-11 place-items-center self-end rounded-full bg-foreground text-background">
+              <span className="grid size-11 place-items-center self-end rounded-full bg-navy text-gold">
                 <Gamepad2 className="size-5" aria-hidden />
               </span>
               <div>
@@ -243,7 +243,7 @@ export default function HomePage() {
             {checks.map((c, i) => (
               <li key={c.title} className="border-b border-border py-5 first:pt-1">
                 <p className="flex items-baseline gap-3 font-semibold">
-                  <span className="font-display text-xs tabular-nums text-dim">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="font-display text-xs tabular-nums text-highlight">{String(i + 1).padStart(2, "0")}</span>
                   {c.title}
                 </p>
                 <p className="mt-1.5 pl-7 text-sm text-muted">{c.text}</p>
@@ -264,10 +264,10 @@ export default function HomePage() {
       <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-24 grid-cols-1 gap-10 px-4 pb-16 sm:pb-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
         <div className="flex flex-col">
           <Eyebrow>FAQ</Eyebrow>
-          <h2 className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.035em]">
+          <h2 className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
             Questions,
             <br />
-            <span className="text-dim">answered.</span>
+            <span className="text-highlight">answered.</span>
           </h2>
           <p className="mt-4 max-w-xs text-sm text-muted">
             Still unsure about a part or a build? Message us, or call{" "}
@@ -280,14 +280,14 @@ export default function HomePage() {
             href={SITE.whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            className="group mt-8 max-w-xs rounded-3xl bg-[linear-gradient(150deg,#ffc95c,#f59a2a_55%,#ec6e1f)] p-5 text-[#1f1203] transition-transform hover:-translate-y-1 lg:mt-auto"
+            className="group mt-8 max-w-xs rounded-3xl bg-gold p-5 text-navy transition-transform hover:-translate-y-1 lg:mt-auto"
           >
-            <span className="grid size-9 place-items-center rounded-full bg-[#1f1203] text-white">
+            <span className="grid size-9 place-items-center rounded-full bg-navy text-gold">
               <WhatsAppIcon className="size-4" />
             </span>
             <span className="mt-4 block font-display text-lg font-bold">Talk to Digibuggy</span>
             <span className="mt-1 block text-sm">Ask about a build, a part or a quote.</span>
-            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold">
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-1.5 text-xs font-semibold text-white">
               Message on WhatsApp <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </span>
           </a>
@@ -306,7 +306,7 @@ export default function HomePage() {
       </section>
 
       <section>
-        <div className="relative isolate overflow-hidden bg-[#0a0a0c] px-6 py-20 text-center text-white sm:py-28">
+        <div className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#00234c_0%,#00183a_55%,#001229_100%)] px-6 py-20 text-center text-white sm:py-28">
           <span
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-[-0.18em] -z-10 font-display text-[19vw] leading-none font-extrabold tracking-[-0.06em] whitespace-nowrap text-white/[0.04] select-none"
@@ -315,13 +315,13 @@ export default function HomePage() {
           </span>
           <div
             aria-hidden
-            className="absolute -top-40 left-1/2 -z-10 size-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(245_160_40/0.22),transparent)]"
+            className="absolute -top-40 left-1/2 -z-10 size-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.16),transparent)]"
           />
-          <span className="inline-block rounded-full bg-white/10 px-3 py-1 text-[11px] text-white/75 ring-1 ring-white/15">No sign-up needed</span>
-          <h2 className="mx-auto mt-6 max-w-2xl font-display text-[clamp(34px,4.6vw,60px)] leading-[1.03] font-bold tracking-[-0.04em]">
+          <span className="inline-block rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-gold uppercase ring-1 ring-gold/40">No sign-up needed</span>
+          <h2 className="mx-auto mt-6 max-w-2xl font-display text-[clamp(34px,4.6vw,60px)] leading-[1.03] font-bold tracking-[-0.025em]">
             Your next PC,
             <br />
-            <span className="text-white/45">checked properly.</span>
+            <span className="text-gold">checked properly.</span>
           </h2>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Link href="/beginner" className="btn-primary inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold">

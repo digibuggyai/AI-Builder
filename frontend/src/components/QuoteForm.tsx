@@ -100,7 +100,7 @@ export function QuoteForm() {
         <span className="grid size-12 place-items-center rounded-full bg-ok-tint text-ok">
           <Check className="size-6" strokeWidth={2.5} aria-hidden />
         </span>
-        <h2 className="mt-6 font-display text-3xl font-bold tracking-[-0.03em]">Thanks, {name.trim().split(" ")[0]}. We&apos;ve got it.</h2>
+        <h2 className="mt-6 font-display text-3xl font-bold tracking-[-0.02em]">Thanks, {name.trim().split(" ")[0]}. We&apos;ve got it.</h2>
         <p className="mt-3 max-w-lg text-muted">
           Our build team will pick parts from what&apos;s in the store and {contactVia === "call" ? "call you" : "message you on WhatsApp"} with a full price
           list. We reply {SITE.hours}.

@@ -10,20 +10,20 @@ export function HeroModes() {
           key={m.href}
           href={m.href}
           className={`group flex items-center justify-between gap-3 rounded-2xl p-3.5 ring-1 backdrop-blur transition-[background-color,translate] hover:-translate-y-0.5 sm:flex-col sm:items-start ${
-            i === 0 ? "bg-white text-[#111] ring-white" : "bg-white/[0.07] text-white ring-white/15 hover:bg-white/[0.12]"
+            i === 0 ? "bg-white text-navy ring-white" : "bg-white/[0.07] text-white ring-white/15 hover:bg-white/[0.12]"
           }`}
         >
           <span>
-            <span className={`block text-[10px] font-semibold tracking-[0.16em] uppercase ${i === 0 ? "text-[#8f8b81]" : "text-white/50"}`}>
+            <span className={`block text-[10px] font-semibold tracking-[0.16em] uppercase ${i === 0 ? "text-brand-red" : "text-gold/80"}`}>
               {m.step}
             </span>
             <span className="mt-0.5 block font-display font-bold">{m.title}</span>
           </span>
           <span className="flex w-full items-center justify-between gap-2 max-sm:w-auto">
-            <span className={`text-xs max-sm:hidden ${i === 0 ? "text-[#6b675e]" : "text-white/55"}`}>{m.time}</span>
+            <span className={`text-xs max-sm:hidden ${i === 0 ? "text-[#5f6b7a]" : "text-[#d5dde8]/70"}`}>{m.time}</span>
             <span
               className={`grid size-7 shrink-0 place-items-center rounded-full transition-colors ${
-                i === 0 ? "bg-[#111] text-white group-hover:bg-accent group-hover:text-accent-ink" : "bg-white/10 group-hover:bg-accent group-hover:text-accent-ink"
+                i === 0 ? "bg-navy text-white group-hover:bg-accent group-hover:text-accent-ink" : "bg-white/10 group-hover:bg-accent group-hover:text-accent-ink"
               }`}
             >
               <ArrowUpRight className="size-3.5" aria-hidden />
@@ -45,16 +45,16 @@ export function ModeGrid() {
             key={m.href}
             href={m.href}
             className={`group flex min-h-[260px] flex-col rounded-3xl p-6 transition-transform duration-200 hover:-translate-y-1 lg:min-h-[320px] ${
-              dark ? "bg-[#111113] text-white ring-1 ring-white/10" : "bg-surface"
+              dark ? "bg-[linear-gradient(160deg,#00234c,#00183a)] text-white ring-1 ring-white/10" : "bg-surface"
             }`}
           >
             <div className="flex items-start justify-between">
-              <span className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${dark ? "text-white/55" : "text-dim"}`}>
+              <span className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${dark ? "text-gold" : "text-highlight"}`}>
                 {m.step} · {m.time}
               </span>
               <span
                 className={`grid size-9 place-items-center rounded-full transition-colors ${
-                  dark ? "bg-white text-[#111] group-hover:bg-accent" : "bg-foreground text-background group-hover:bg-accent group-hover:text-accent-ink"
+                  dark ? "bg-white text-navy group-hover:bg-accent" : "bg-foreground text-background group-hover:bg-accent group-hover:text-accent-ink"
                 }`}
               >
                 <ArrowUpRight className="size-4" aria-hidden />
@@ -68,7 +68,7 @@ export function ModeGrid() {
                   key={p}
                   className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm ${dark ? "bg-white/[0.06] ring-1 ring-white/10" : "bg-surface-2"}`}
                 >
-                  <span className={`grid size-4 place-items-center rounded-full ${dark ? "bg-white text-[#111]" : "bg-foreground text-background"}`}>
+                  <span className={`grid size-4 place-items-center rounded-full ${dark ? "bg-gold text-navy" : "bg-navy text-gold"}`}>
                     <Check className="size-2.5" strokeWidth={3.5} aria-hidden />
                   </span>
                   {p}

@@ -52,7 +52,7 @@ export function SiteHeader() {
 
   return (
     <>
-      {open && <div aria-hidden onClick={close} className="no-print fixed inset-0 z-30 bg-black/40 backdrop-blur-[2px] md:hidden" />}
+      {open && <div aria-hidden onClick={close} className="no-print fixed inset-0 z-30 bg-navy-deep/50 backdrop-blur-[2px] md:hidden" />}
       <header
         className={`fixed inset-x-0 top-3 z-40 px-3 transition-transform duration-300 ease-out ${
           hidden && !open ? "-translate-y-[150%]" : "translate-y-0"

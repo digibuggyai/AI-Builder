@@ -17,11 +17,11 @@ export function ReadyBuilds({ prices }: { prices: ReadyPrices | null }) {
     <section id="ready" aria-labelledby="ready-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:pb-24">
       <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">Ready builds</p>
-          <h2 id="ready-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.035em]">
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-highlight uppercase">Ready builds</p>
+          <h2 id="ready-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
             Don&apos;t want to pick parts?
             <br />
-            <span className="text-dim">Start from one of ours.</span>
+            <span className="text-highlight">Start from one of ours.</span>
           </h2>
         </div>
         <p className="max-w-xs text-muted lg:text-right">
