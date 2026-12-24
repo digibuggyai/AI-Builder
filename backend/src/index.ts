@@ -9,10 +9,12 @@ import { authRoutes } from "./routes/auth";
 import { buildRoutes } from "./routes/builds";
 import { chatRoutes } from "./routes/chat";
 import { importRoutes } from "./routes/import";
+import { leadRoutes } from "./routes/leads";
 import { partsRoutes } from "./routes/parts";
 import { quoteRoutes } from "./routes/quotes";
 import { recommendRoutes } from "./routes/recommend";
 import { staffRoutes } from "./routes/staff";
+import { startLeadSchedule } from "./leads/schedule";
 import { startSheetSchedule } from "./sheet/sync";
 
 const app = new Hono();
@@ -28,6 +30,7 @@ app.route("/", buildRoutes);
 app.route("/", importRoutes);
 app.route("/", chatRoutes);
 app.route("/", quoteRoutes);
+app.route("/", leadRoutes);
 app.route("/", authRoutes);
 app.route("/", staffRoutes);
 app.route("/", adminRoutes);
@@ -36,4 +39,5 @@ const port = Number(process.env.PORT ?? 4000);
 serve({ fetch: app.fetch, port }, () => {
   console.log(`API running on http://localhost:${port}`);
   if (process.env.SHEET_SYNC !== "off") startSheetSchedule(db);
+  startLeadSchedule();
 });

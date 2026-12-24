@@ -1,28 +1,59 @@
 "use client";
 
 import { quoteUseLabel } from "@pcb/shared";
-import { Mail, Phone, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { ExternalLink, Flame, Mail, Phone, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { toast } from "@/lib/toast";
 import { call, when } from "./api";
 
 type Status = "new" | "contacted" | "quoted" | "closed";
+type Source = "form" | "quotation" | "booking" | "chat" | "whatsapp";
+type View = "leads" | "taps";
 
-type Quote = {
+type Details = {
+  buildName?: string;
+  buildId?: string;
+  quotationId?: string;
+  totalRupees?: number;
+  priceIsLive?: boolean;
+  items?: string[];
+  page?: string;
+  link?: string;
+  text?: string;
+  budgetRupees?: number | null;
+  summary?: string;
+};
+
+type Lead = {
   id: string;
-  name: string;
-  phone: string;
+  source: Source;
+  name: string | null;
+  phone: string | null;
   email: string | null;
-  useCase: string;
-  budget: string;
+  useCase: string | null;
+  budget: string | null;
   extras: string[];
   timeline: string | null;
   contactVia: "whatsapp" | "call";
   message: string | null;
+  details: Details | null;
+  hot: boolean;
+  assignedTo: number | null;
   status: Status;
   adminNotes: string | null;
   createdAt: string;
+};
+
+type Member = { id: number; name: string; email: string; role: string };
+type Patch = { status?: Status; adminNotes?: string | null; assignedTo?: number | null; hot?: boolean };
+
+type ListResponse = {
+  quotes: Lead[];
+  counts: Partial<Record<Status, number>>;
+  taps: number;
+  team: Member[];
+  me: number;
 };
 
 const STATUSES: { id: Status; label: string }[] = [
@@ -39,55 +70,72 @@ const STATUS_STYLE: Record<Status, string> = {
   closed: "bg-surface-2 text-dim",
 };
 
+const SOURCES: Record<Source, { label: string; style: string }> = {
+  form: { label: "Quote form", style: "bg-surface-2 text-foreground" },
+  quotation: { label: "Quotation PDF", style: "bg-ok-tint text-ok" },
+  booking: { label: "Book now", style: "bg-accent text-accent-ink" },
+  chat: { label: "Chat callback", style: "bg-warn-tint text-warn" },
+  whatsapp: { label: "WhatsApp tap", style: "bg-[#25D366]/12 text-[#1a7f3f]" },
+};
+
 const displayPhone = (p: string) => p.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2");
+const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 export function QuoteRequests({ token, onLogout }: { token: string; onLogout: () => void }) {
+  const [view, setView] = useState<View>("leads");
   const [filter, setFilter] = useState<Status | "all">("new");
-  const [quotes, setQuotes] = useState<Quote[] | null>(null);
-  const [counts, setCounts] = useState<Partial<Record<Status, number>>>({});
+  const [mine, setMine] = useState(false);
+  const [hotOnly, setHotOnly] = useState(false);
+  const [data, setData] = useState<ListResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
+    const query = new URLSearchParams({ status: filter, view });
+    if (mine && view === "leads") query.set("mine", "1");
+    if (hotOnly && view === "leads") query.set("hot", "1");
     try {
-      const data = await call<{ quotes: Quote[]; counts: Partial<Record<Status, number>> }>(token, `/admin/quotes?status=${filter}`);
-      setQuotes(data.quotes);
-      setCounts(data.counts);
+      setData(await call<ListResponse>(token, `/admin/quotes?${query}`));
     } catch (err) {
       if ((err as { status?: number })?.status === 401) return onLogout();
-      setError(err instanceof Error ? err.message : "Couldn't load quote requests");
+      setError(err instanceof Error ? err.message : "Couldn't load leads");
     } finally {
       setLoading(false);
     }
-  }, [token, filter, onLogout]);
+  }, [token, filter, view, mine, hotOnly, onLogout]);
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
     return () => clearTimeout(t);
   }, [load]);
 
-  async function update(id: string, patch: { status?: Status; adminNotes?: string | null }) {
-    const before = quotes?.find((q) => q.id === id);
-    const saved = await call<Quote>(token, `/admin/quotes/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
-    if (patch.status && before && patch.status !== before.status) {
-      setCounts((c) => ({ ...c, [before.status]: Math.max(0, (c[before.status] ?? 1) - 1), [patch.status!]: (c[patch.status!] ?? 0) + 1 }));
-      setQuotes((list) => (filter === "all" ? list?.map((q) => (q.id === id ? saved : q)) : list?.filter((q) => q.id !== id)) ?? null);
-      toast.success(`Moved to ${STATUSES.find((s) => s.id === patch.status)!.label}`);
-    } else {
-      setQuotes((list) => list?.map((q) => (q.id === id ? saved : q)) ?? null);
-    }
+  async function update(id: string, patch: Patch) {
+    const before = data?.quotes.find((q) => q.id === id);
+    const saved = await call<Lead>(token, `/admin/quotes/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+    setData((d) => {
+      if (!d) return d;
+      const moved = patch.status && before && patch.status !== before.status;
+      const counts = moved
+        ? { ...d.counts, [before.status]: Math.max(0, (d.counts[before.status] ?? 1) - 1), [patch.status!]: (d.counts[patch.status!] ?? 0) + 1 }
+        : d.counts;
+      const quotes = moved && filter !== "all" ? d.quotes.filter((q) => q.id !== id) : d.quotes.map((q) => (q.id === id ? saved : q));
+      return { ...d, counts, quotes };
+    });
+    if (patch.status && before && patch.status !== before.status) toast.success(`Moved to ${STATUSES.find((s) => s.id === patch.status)!.label}`);
   }
 
+  const counts = data?.counts ?? {};
   const total = Object.values(counts).reduce((n, c) => n + (c ?? 0), 0);
+  const quotes = data?.quotes ?? null;
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-20">
       <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Quote requests</h1>
-          <p className="mt-1 text-sm text-muted">From the Get a quote form on the site. Newest first.</p>
+          <h1 className="font-display text-3xl font-bold tracking-tight">Leads</h1>
+          <p className="mt-1 text-sm text-muted">Quote forms, quotation downloads, bookings and chat callbacks. Newest first.</p>
         </div>
         <button onClick={() => void load()} disabled={loading} className="btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium">
           <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} aria-hidden />
@@ -95,49 +143,107 @@ export function QuoteRequests({ token, onLogout }: { token: string; onLogout: ()
         </button>
       </div>
 
-      <div className="mt-5 flex overflow-x-auto rounded-lg border border-border bg-surface-2 p-0.5 sm:inline-flex">
-        {[...STATUSES, { id: "all" as const, label: "All" }].map((s) => {
-          const n = s.id === "all" ? total : (counts[s.id] ?? 0);
-          return (
+      <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex rounded-lg border border-border bg-surface-2 p-0.5 sm:inline-flex sm:self-start">
+          {(
+            [
+              { id: "leads", label: "Leads", n: total },
+              { id: "taps", label: "WhatsApp taps", n: data?.taps ?? 0 },
+            ] as const
+          ).map((v) => (
             <button
-              key={s.id}
-              onClick={() => setFilter(s.id)}
-              className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap sm:flex-none ${
-                filter === s.id ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-foreground"
+              key={v.id}
+              onClick={() => setView(v.id)}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap sm:flex-none ${
+                view === v.id ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-foreground"
               }`}
             >
-              {s.label}
-              <span className={`tabular-nums ${s.id === "new" && n > 0 ? "rounded-full bg-accent px-1.5 text-[11px] leading-5 font-semibold text-accent-ink" : "opacity-60"}`}>
-                {n}
-              </span>
+              {v.label}
+              <span className="tabular-nums opacity-60">{v.n}</span>
             </button>
-          );
-        })}
+          ))}
+        </div>
+
+        {view === "leads" && (
+          <div className="flex flex-wrap gap-2">
+            <Toggle on={mine} onClick={() => setMine((m) => !m)}>
+              Assigned to me
+            </Toggle>
+            <Toggle on={hotOnly} onClick={() => setHotOnly((h) => !h)}>
+              <Flame className="size-3.5" aria-hidden /> Hot only
+            </Toggle>
+          </div>
+        )}
       </div>
+
+      {view === "leads" && (
+        <div className="mt-3 flex overflow-x-auto rounded-lg border border-border bg-surface-2 p-0.5 sm:inline-flex">
+          {[...STATUSES, { id: "all" as const, label: "All" }].map((s) => {
+            const n = s.id === "all" ? total : (counts[s.id] ?? 0);
+            return (
+              <button
+                key={s.id}
+                onClick={() => setFilter(s.id)}
+                className={`flex flex-1 shrink-0 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm whitespace-nowrap sm:flex-none ${
+                  filter === s.id ? "bg-surface font-semibold shadow-sm" : "text-muted hover:text-foreground"
+                }`}
+              >
+                {s.label}
+                <span className={`tabular-nums ${s.id === "new" && n > 0 ? "rounded-full bg-accent px-1.5 text-[11px] leading-5 font-semibold text-accent-ink" : "opacity-60"}`}>
+                  {n}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {error && <p className="mt-4 rounded-lg bg-error-tint px-4 py-3 text-sm text-error">{error}</p>}
 
       <div className="mt-5 space-y-3">
-        {quotes === null &&
-          Array.from({ length: 3 }, (_, i) => <div key={i} className="h-44 animate-pulse rounded-2xl border border-border bg-surface" />)}
+        {quotes === null && Array.from({ length: 3 }, (_, i) => <div key={i} className="h-44 animate-pulse rounded-2xl border border-border bg-surface" />)}
         {quotes?.length === 0 && (
           <p className="rounded-2xl border border-dashed border-border px-4 py-14 text-center text-muted">
-            {filter === "new" ? "No new requests. You're all caught up." : "Nothing here."}
+            {view === "taps" ? "No WhatsApp taps yet." : filter === "new" ? "No new leads. You're all caught up." : "Nothing here."}
           </p>
         )}
-        {quotes?.map((q) => <QuoteCard key={q.id} quote={q} onUpdate={update} />)}
+        {view === "taps"
+          ? quotes?.map((q) => <TapCard key={q.id} tap={q} />)
+          : quotes?.map((q) => <LeadCard key={q.id} lead={q} team={data?.team ?? []} me={data?.me ?? null} onUpdate={update} />)}
       </div>
     </div>
   );
 }
 
-function QuoteCard({ quote: q, onUpdate }: { quote: Quote; onUpdate: (id: string, patch: { status?: Status; adminNotes?: string | null }) => Promise<void> }) {
+function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+        on ? "border-foreground bg-foreground text-background" : "border-border bg-surface text-muted hover:text-foreground"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SourceBadge({ source }: { source: Source }) {
+  const s = SOURCES[source] ?? SOURCES.form;
+  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.style}`}>{s.label}</span>;
+}
+
+function LeadCard({ lead: q, team, me, onUpdate }: { lead: Lead; team: Member[]; me: number | null; onUpdate: (id: string, patch: Patch) => Promise<void> }) {
   const [notes, setNotes] = useState(q.adminNotes ?? "");
   const [noteState, setNoteState] = useState<"idle" | "saving" | "saved">("idle");
   const [busy, setBusy] = useState(false);
+  const d = q.details ?? {};
+  const first = q.name?.split(" ")[0];
 
-  const waText = `Hi ${q.name.split(" ")[0]}, this is Digibuggy about the PC quote you asked for.`;
-  const waLink = `https://wa.me/${q.phone.replace(/\D/g, "")}?text=${encodeURIComponent(waText)}`;
+  const waText = `Hi${first ? ` ${first}` : ""}, this is Digibuggy about ${d.buildName ? `the ${d.buildName}` : "the PC"} you were looking at.`;
+  const waLink = q.phone ? `https://wa.me/${q.phone.replace(/\D/g, "")}?text=${encodeURIComponent(waText)}` : null;
 
   async function saveNotes() {
     if (notes.trim() === (q.adminNotes ?? "")) return;
@@ -151,45 +257,115 @@ function QuoteCard({ quote: q, onUpdate }: { quote: Quote; onUpdate: (id: string
     }
   }
 
-  async function setStatus(status: Status) {
+  async function change(patch: Patch, failure: string) {
     setBusy(true);
     try {
-      await onUpdate(q.id, { status });
+      await onUpdate(q.id, patch);
     } catch (err) {
-      toast.error("Couldn't change status", err instanceof Error ? err.message : undefined);
+      toast.error(failure, err instanceof Error ? err.message : undefined);
     } finally {
       setBusy(false);
     }
   }
 
-  const facts: [string, string | null][] = [
-    ["For", quoteUseLabel(q.useCase)],
-    ["Budget", q.budget],
-    ["Also needs", q.extras.length ? q.extras.join(", ") : null],
-    ["When", q.timeline],
-  ];
+  const facts: [string, string | null][] =
+    q.source === "form"
+      ? [
+          ["For", q.useCase ? quoteUseLabel(q.useCase) : null],
+          ["Budget", q.budget],
+          ["Also needs", q.extras.length ? q.extras.join(", ") : null],
+          ["When", q.timeline],
+        ]
+      : [
+          ["Build", d.buildName ?? null],
+          ["Total", d.totalRupees ? `${rupees(d.totalRupees)}${d.priceIsLive === false ? " (listed)" : ""}` : null],
+          [q.source === "chat" ? "Budget" : "Quotation", q.source === "chat" ? (d.budgetRupees ? rupees(d.budgetRupees) : null) : (d.quotationId ?? null)],
+          ["Assigned", team.find((m) => m.id === q.assignedTo)?.name ?? null],
+        ];
 
   return (
-    <article className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+    <article className={`rounded-2xl border bg-surface p-4 sm:p-5 ${q.hot ? "border-accent/60" : "border-border"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold">{q.name}</h2>
-            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[q.status]}`}>
-              {STATUSES.find((s) => s.id === q.status)?.label}
-            </span>
+            <h2 className="text-lg font-semibold">{q.name ?? "No name given"}</h2>
+            <SourceBadge source={q.source} />
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[q.status]}`}>{STATUSES.find((s) => s.id === q.status)?.label}</span>
           </div>
           <p className="mt-0.5 text-sm text-dim">
-            {when(q.createdAt)} · prefers {q.contactVia === "call" ? "a call" : "WhatsApp"}
+            {when(q.createdAt)}
+            {q.source === "form" && ` · prefers ${q.contactVia === "call" ? "a call" : "WhatsApp"}`}
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted">Status</span>
+        <button
+          type="button"
+          disabled={busy}
+          aria-pressed={q.hot}
+          onClick={() => void change({ hot: !q.hot }, "Couldn't change the hot flag")}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${
+            q.hot ? "border-accent bg-accent text-accent-ink" : "border-border text-muted hover:text-foreground"
+          }`}
+        >
+          <Flame className="size-4" aria-hidden /> {q.hot ? "Hot" : "Mark hot"}
+        </button>
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-2 text-sm sm:flex sm:flex-wrap">
+        {q.phone && (
+          <a href={`tel:${q.phone}`} className="btn-secondary inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 font-medium tabular-nums">
+            <Phone className="size-3.5" aria-hidden /> {displayPhone(q.phone)}
+          </a>
+        )}
+        {waLink && (
+          <a href={waLink} target="_blank" rel="noopener noreferrer" className="btn-secondary inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 font-medium">
+            <WhatsAppIcon className="size-3.5" /> WhatsApp
+          </a>
+        )}
+        {q.email && (
+          <a href={`mailto:${q.email}`} className="btn-secondary inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 font-medium">
+            <Mail className="size-3.5 shrink-0" aria-hidden /> <span className="truncate">{q.email}</span>
+          </a>
+        )}
+        {d.link && (
+          <a href={d.link} target="_blank" rel="noopener noreferrer" className="btn-secondary inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 font-medium">
+            <ExternalLink className="size-3.5" aria-hidden /> Open build
+          </a>
+        )}
+      </div>
+
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+        {facts.map(([label, value]) => (
+          <div key={label} className="min-w-0">
+            <dt className="text-xs text-dim">{label}</dt>
+            <dd className={`break-words ${value ? "font-medium" : "text-dim"}`}>{value ?? "—"}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {d.summary && <p className="mt-4 rounded-xl bg-surface-2 px-3.5 py-3 text-sm whitespace-pre-wrap">{d.summary}</p>}
+      {q.message && <p className="mt-4 rounded-xl bg-surface-2 px-3.5 py-3 text-sm whitespace-pre-wrap">{q.message}</p>}
+
+      {d.items && d.items.length > 0 && (
+        <details className="mt-4 rounded-xl border border-border px-3.5 py-2.5 text-sm">
+          <summary className="cursor-pointer font-medium">Parts ({d.items.length})</summary>
+          <ul className="mt-2 space-y-1 text-muted">
+            {d.items.map((item) => (
+              <li key={item} className="break-words">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="block text-sm">
+          <span className="text-xs text-dim">Status</span>
           <select
             value={q.status}
             disabled={busy}
-            onChange={(e) => void setStatus(e.target.value as Status)}
-            className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm outline-none focus:border-accent"
+            onChange={(e) => void change({ status: e.target.value as Status }, "Couldn't change status")}
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-2.5 py-2 text-sm outline-none focus:border-accent"
           >
             {STATUSES.map((s) => (
               <option key={s.id} value={s.id}>
@@ -198,32 +374,24 @@ function QuoteCard({ quote: q, onUpdate }: { quote: Quote; onUpdate: (id: string
             ))}
           </select>
         </label>
+        <label className="block text-sm">
+          <span className="text-xs text-dim">Salesperson</span>
+          <select
+            value={q.assignedTo ?? ""}
+            disabled={busy}
+            onChange={(e) => void change({ assignedTo: e.target.value ? Number(e.target.value) : null }, "Couldn't assign")}
+            className="mt-1 w-full rounded-lg border border-border bg-surface px-2.5 py-2 text-sm outline-none focus:border-accent"
+          >
+            <option value="">Not assigned</option>
+            {team.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+                {m.id === me ? " (you)" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-
-      <div className="mt-3 flex flex-wrap gap-2 text-sm">
-        <a href={`tel:${q.phone}`} className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium tabular-nums">
-          <Phone className="size-3.5" aria-hidden /> {displayPhone(q.phone)}
-        </a>
-        <a href={waLink} target="_blank" rel="noopener noreferrer" className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium">
-          <WhatsAppIcon className="size-3.5" /> WhatsApp
-        </a>
-        {q.email && (
-          <a href={`mailto:${q.email}`} className="btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium">
-            <Mail className="size-3.5" aria-hidden /> {q.email}
-          </a>
-        )}
-      </div>
-
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
-        {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs text-dim">{label}</dt>
-            <dd className={value ? "font-medium" : "text-dim"}>{value ?? "—"}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {q.message && <p className="mt-4 rounded-xl bg-surface-2 px-3.5 py-3 text-sm whitespace-pre-wrap">{q.message}</p>}
 
       <label className="mt-4 block">
         <span className="flex items-center justify-between text-xs text-dim">
@@ -239,10 +407,29 @@ function QuoteCard({ quote: q, onUpdate }: { quote: Quote; onUpdate: (id: string
           onBlur={() => void saveNotes()}
           rows={2}
           maxLength={2000}
-          placeholder="Who's handling it, what was quoted, follow-up date…"
+          placeholder="What was quoted, follow-up date…"
           className="mt-1 w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
         />
       </label>
+    </article>
+  );
+}
+
+function TapCard({ tap }: { tap: Lead }) {
+  const d = tap.details ?? {};
+  return (
+    <article className="rounded-2xl border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 font-semibold break-words">{d.buildName ?? (d.page === "/" ? "Home page" : (d.page ?? "Website"))}</p>
+        <p className="text-sm text-dim">{when(tap.createdAt)}</p>
+      </div>
+      {d.buildName && d.page && <p className="mt-0.5 text-sm break-all text-muted">From {d.page}</p>}
+      {d.text && (
+        <details className="mt-3 rounded-xl bg-surface-2 px-3.5 py-2.5 text-sm">
+          <summary className="cursor-pointer font-medium">Message they were about to send</summary>
+          <p className="mt-2 break-words whitespace-pre-wrap text-muted">{d.text}</p>
+        </details>
+      )}
     </article>
   );
 }

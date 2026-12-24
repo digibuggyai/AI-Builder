@@ -112,14 +112,14 @@ function AdminShell({ session, onSession, onLogout }: { session: Session; onSess
   const [view, setView] = useState<View>("quotes");
   const views: [View, string][] = isAdmin
     ? [
-        ["quotes", "Quote requests"],
+        ["quotes", "Leads"],
         ["prices", "Prices and stock"],
         ["ready", "Ready builds"],
         ["users", "Users"],
         ["account", "Account"],
       ]
     : [
-        ["quotes", "Quote requests"],
+        ["quotes", "Leads"],
         ["account", "Account"],
       ];
 

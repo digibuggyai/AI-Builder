@@ -64,6 +64,13 @@
       "when": 1797343355030,
       "tag": "0008_pink_speedball",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798093241162,
+      "tag": "0009_handy_satana",
+      "breakpoints": true
     }
   ]
 }

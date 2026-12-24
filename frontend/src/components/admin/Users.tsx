@@ -24,7 +24,7 @@ type Issued = { email: string; password: string };
 
 const ROLES: { id: StaffRole; label: string; help: string }[] = [
   { id: "admin", label: "Admin", help: "Everything: quote requests, prices and stock, users." },
-  { id: "sales", label: "Sales", help: "Quote requests only." },
+  { id: "sales", label: "Sales", help: "Leads only. New leads are shared out between sales staff." },
 ];
 
 const roleLabel = (role: StaffRole) => ROLES.find((r) => r.id === role)!.label;

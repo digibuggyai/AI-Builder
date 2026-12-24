@@ -3,7 +3,8 @@
 import { Check, Copy, Lock, MessageCircleQuestion, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
-import { buildMessage, formatINR, type Priced } from "@/lib/parts";
+import { cleanMobile, MOBILE_HINT, sendLead } from "@/lib/leads";
+import { buildMessage, CATEGORY_META, formatINR, priceSummary, type Priced } from "@/lib/parts";
 import { SITE, openWhatsApp } from "@/lib/site";
 import { copyText } from "@/lib/toast";
 
@@ -63,6 +64,11 @@ export function BuildDecision({
 function BookingSheet({ build, partsTotal, onClose }: { build: Priced; partsTotal: number; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [paid, setPaid] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const nameRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
   const amount = SITE.bookingRupees;
   const upi = SITE.upiId;
   const upiLink = upi
@@ -73,17 +79,45 @@ function BookingSheet({ build, partsTotal, onClose }: { build: Priced; partsTota
     ref.current?.showModal();
   }, []);
 
-  const sendBooking = () =>
-    openWhatsApp(
-      buildMessage(
-        build,
-        partsTotal,
-        origin(),
-        upi
-          ? `Hi Digibuggy, I've paid the ${formatINR(amount)} advance to book this build. Payment reference (UTR): `
-          : `Hi Digibuggy, I'd like to book this build with the ${formatINR(amount)} advance. Please share the payment details.`,
-      ),
+  const sendBooking = () => {
+    const customer = name.trim();
+    const mobile = cleanMobile(phone);
+    const next = { name: customer.length < 2 ? "Enter your name" : undefined, phone: mobile ? undefined : MOBILE_HINT };
+    if (next.name || next.phone) {
+      setErrors(next);
+      (next.name ? nameRef : phoneRef).current?.focus();
+      return;
+    }
+    const message = buildMessage(
+      build,
+      partsTotal,
+      origin(),
+      upi
+        ? `Hi Digibuggy, I'm ${customer} (${mobile}). I've paid the ${formatINR(amount)} advance to book this build. Payment reference (UTR): `
+        : `Hi Digibuggy, I'm ${customer} (${mobile}). I'd like to book this build with the ${formatINR(amount)} advance. Please share the payment details.`,
     );
+    const categories = Object.keys(CATEGORY_META) as (keyof typeof CATEGORY_META)[];
+    void sendLead({
+      source: "booking",
+      name: customer,
+      phone: mobile!,
+      details: {
+        buildName: "Custom build",
+        totalRupees: priceSummary(build, partsTotal).grand,
+        priceIsLive: true,
+        items: categories.filter((c) => build[c]).map((c) => `${CATEGORY_META[c].label}: ${build[c]!.name}`),
+        page: window.location.pathname,
+        link: message.match(/Edit build: (\S+)/)?.[1] ?? window.location.href,
+      },
+    }).catch(() => {});
+    openWhatsApp(message, false);
+  };
+
+  const field = (key: "name" | "phone", value: string) => {
+    if (key === "name") setName(value);
+    else setPhone(value);
+    setErrors((e) => ({ ...e, [key]: undefined }));
+  };
 
   return (
     <dialog
@@ -128,8 +162,37 @@ function BookingSheet({ build, partsTotal, onClose }: { build: Priced; partsTota
           ))}
         </ol>
 
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm">
+            <span className="font-medium">Your name</span>
+            <input
+              ref={nameRef}
+              value={name}
+              onChange={(e) => field("name", e.target.value)}
+              autoComplete="name"
+              aria-invalid={Boolean(errors.name)}
+              className={`mt-1 w-full rounded-xl border bg-background px-3 py-2.5 outline-none focus:border-foreground ${errors.name ? "border-error" : "border-border"}`}
+            />
+            {errors.name && <span className="mt-1 block text-xs text-error">{errors.name}</span>}
+          </label>
+          <label className="block text-sm">
+            <span className="font-medium">Mobile number</span>
+            <input
+              ref={phoneRef}
+              value={phone}
+              onChange={(e) => field("phone", e.target.value)}
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              aria-invalid={Boolean(errors.phone)}
+              className={`mt-1 w-full rounded-xl border bg-background px-3 py-2.5 outline-none focus:border-foreground ${errors.phone ? "border-error" : "border-border"}`}
+            />
+            {errors.phone && <span className="mt-1 block text-xs text-error">{errors.phone}</span>}
+          </label>
+        </div>
+
         {upi && upiLink ? (
-          <div className="mt-6 space-y-2">
+          <div className="mt-4 space-y-2">
             <a
               href={upiLink}
               onClick={() => setPaid(true)}
@@ -165,7 +228,7 @@ function BookingSheet({ build, partsTotal, onClose }: { build: Priced; partsTota
           <button
             type="button"
             onClick={sendBooking}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 font-semibold text-white hover:bg-[#1fbe5b]"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 font-semibold text-white hover:bg-[#1fbe5b]"
           >
             <WhatsAppIcon className="size-4" /> Book on WhatsApp
           </button>

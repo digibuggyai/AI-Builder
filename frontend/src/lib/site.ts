@@ -1,3 +1,5 @@
+import { trackTap } from "./leads";
+
 export const SITE = {
   name: "Digibuggy AI PC Builder",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://aipcbuilder.digibuggy.com",
@@ -19,7 +21,8 @@ export const SITE = {
 
 export const whatsappWith = (text: string) => `${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
 
-export function openWhatsApp(text: string) {
+export function openWhatsApp(text: string, track = true) {
+  if (track) trackTap(text);
   const url = whatsappWith(text);
   if (window.matchMedia("(pointer: coarse)").matches) window.location.href = url;
   else window.open(url, "_blank", "noopener,noreferrer");

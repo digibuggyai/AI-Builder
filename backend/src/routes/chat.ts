@@ -5,6 +5,8 @@ import { type ChatMessage, chatWithTools, hasOpenAIKey, OpenAIError } from "../a
 import { systemPrompt } from "../chat/prompt";
 import { buildSummary, runTool, TOOLS } from "../chat/tools";
 import { getCatalog } from "../context";
+import { createLead } from "../leads/service";
+import { indianMobile } from "./quotes";
 
 export const chatRoutes = new Hono();
 
@@ -69,6 +71,11 @@ chatRoutes.post("/chat", async (c) => {
 
       messages.push({ role: "assistant", content: answer.content, tool_calls: answer.toolCalls });
       for (const call of answer.toolCalls) {
+        if (call.function.name === "request_callback") {
+          const result = await saveCallback(call.function.arguments, builds.at(-1));
+          messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
+          continue;
+        }
         const outcome = runTool(catalog, call.function.name, call.function.arguments);
         if (outcome.build && Object.keys(outcome.build).length > 0) builds.push({ label: outcome.label ?? "Your build", build: outcome.build });
         if (outcome.choices) choices = outcome.choices;
@@ -84,3 +91,39 @@ chatRoutes.post("/chat", async (c) => {
     throw err;
   }
 });
+
+const callbackArgs = z.object({
+  name: z.string().trim().min(2).max(80),
+  phone: indianMobile,
+  summary: z.string().trim().max(1000),
+  budget_rupees: z.number().int().positive().max(10_000_000).nullable(),
+});
+
+async function saveCallback(raw: string, last: { label: string; build: Build } | undefined) {
+  let json: unknown = null;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "Arguments were not valid JSON" };
+  }
+  const parsed = callbackArgs.safeParse(json);
+  if (!parsed.success) {
+    const phoneIssue = parsed.error.issues.some((i) => i.path[0] === "phone");
+    return { ok: false, error: phoneIssue ? "That isn't a valid 10-digit Indian mobile number. Ask the customer to check it." : "Ask for the customer's name." };
+  }
+  const { name, phone, summary, budget_rupees } = parsed.data;
+  const parts = last ? Object.values(last.build).filter((p) => p != null) : [];
+  await createLead({
+    source: "chat",
+    name,
+    phone,
+    details: {
+      summary,
+      budgetRupees: budget_rupees ?? undefined,
+      buildName: last ? `Chat build: ${last.label}` : undefined,
+      totalRupees: parts.length ? parts.reduce((sum, p) => sum + (p.priceRupees ?? 0), 0) + 2_000 : undefined,
+      items: parts.map((p) => p.name),
+    },
+  });
+  return { ok: true };
+}

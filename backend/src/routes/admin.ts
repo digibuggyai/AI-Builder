@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, ilike, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type StaffEnv, requireSignedIn } from "../auth/session";
 import { db } from "../context";
-import { QUOTE_STATUSES, quoteRequests, sheetProducts, syncRuns } from "../db";
+import { QUOTE_STATUSES, quoteRequests, sheetProducts, staffUsers, syncRuns } from "../db";
 import { autoPricePaise, finalPricePaise } from "../catalog";
 import { syncSheet } from "../sheet/sync";
 
@@ -102,33 +102,51 @@ adminRoutes.post("/admin/sync", async (c) => {
   return c.json(result, result.ok ? 200 : 502);
 });
 
-const quoteList = z.object({ status: z.enum([...QUOTE_STATUSES, "all"]).default("new") });
+const quoteList = z.object({
+  status: z.enum([...QUOTE_STATUSES, "all"]).default("new"),
+  view: z.enum(["leads", "taps"]).default("leads"),
+  mine: z.enum(["1"]).optional(),
+  hot: z.enum(["1"]).optional(),
+});
 
 adminRoutes.get("/admin/quotes", async (c) => {
   const parsed = quoteList.safeParse(c.req.query());
-  if (!parsed.success) return c.json({ error: "Unknown status" }, 400);
-  const { status } = parsed.data;
-  const [quotes, counts] = await Promise.all([
-    db
-      .select()
-      .from(quoteRequests)
-      .where(status === "all" ? undefined : eq(quoteRequests.status, status))
-      .orderBy(desc(quoteRequests.createdAt))
-      .limit(500),
+  if (!parsed.success) return c.json({ error: "Unknown filter" }, 400);
+  const { status, view, mine, hot } = parsed.data;
+  const me = c.get("staff");
+
+  const contactable = view === "leads" ? isNotNull(quoteRequests.phone) : isNull(quoteRequests.phone);
+  const filters = and(
+    contactable,
+    view === "leads" && status !== "all" ? eq(quoteRequests.status, status) : undefined,
+    mine ? eq(quoteRequests.assignedTo, me.id) : undefined,
+    hot ? eq(quoteRequests.hot, true) : undefined,
+  );
+
+  const [quotes, counts, taps, team] = await Promise.all([
+    db.select().from(quoteRequests).where(filters).orderBy(desc(quoteRequests.createdAt)).limit(500),
     db
       .select({ status: quoteRequests.status, count: sql<number>`count(*)::int` })
       .from(quoteRequests)
+      .where(and(isNotNull(quoteRequests.phone), mine ? eq(quoteRequests.assignedTo, me.id) : undefined, hot ? eq(quoteRequests.hot, true) : undefined))
       .groupBy(quoteRequests.status),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(quoteRequests)
+      .where(isNull(quoteRequests.phone)),
+    db.select({ id: staffUsers.id, name: staffUsers.name, email: staffUsers.email, role: staffUsers.role }).from(staffUsers).orderBy(asc(staffUsers.id)),
   ]);
-  return c.json({ quotes, counts: Object.fromEntries(counts.map((r) => [r.status, r.count])) });
+  return c.json({ quotes, counts: Object.fromEntries(counts.map((r) => [r.status, r.count])), taps: taps[0]?.count ?? 0, team, me: me.id });
 });
 
 const quoteUpdate = z
   .object({
     status: z.enum(QUOTE_STATUSES).optional(),
     adminNotes: z.string().max(2000).nullable().optional(),
+    assignedTo: z.number().int().positive().nullable().optional(),
+    hot: z.boolean().optional(),
   })
-  .refine((v) => v.status !== undefined || v.adminNotes !== undefined, "Nothing to update");
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to update");
 
 adminRoutes.patch("/admin/quotes/:id", async (c) => {
   const id = z.uuid().safeParse(c.req.param("id"));
@@ -136,12 +154,17 @@ adminRoutes.patch("/admin/quotes/:id", async (c) => {
   const parsed = quoteUpdate.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Bad request" }, 400);
 
-  const { status, adminNotes } = parsed.data;
+  const { status, adminNotes, assignedTo, hot } = parsed.data;
+  if (assignedTo != null && !(await db.select({ id: staffUsers.id }).from(staffUsers).where(eq(staffUsers.id, assignedTo)))[0]) {
+    return c.json({ error: "That team member doesn't exist" }, 400);
+  }
   const [row] = await db
     .update(quoteRequests)
     .set({
       ...(status && { status }),
       ...(adminNotes !== undefined && { adminNotes: adminNotes?.trim() || null }),
+      ...(assignedTo !== undefined && { assignedTo }),
+      ...(hot !== undefined && { hot }),
       updatedAt: new Date(),
     })
     .where(eq(quoteRequests.id, id.data))

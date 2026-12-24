@@ -1,8 +1,7 @@
 import { QUOTE_BUDGETS, QUOTE_CONTACT, QUOTE_EXTRAS, QUOTE_TIMELINES, QUOTE_USES } from "@pcb/shared";
 import { Hono } from "hono";
 import { z } from "zod";
-import { db } from "../context";
-import { quoteRequests } from "../db";
+import { createLead } from "../leads/service";
 
 export const quoteRoutes = new Hono();
 
@@ -19,7 +18,7 @@ function allowed(ip: string) {
   return true;
 }
 
-const indianMobile = z
+export const indianMobile = z
   .string()
   .transform((v) => v.replace(/[\s()-]/g, "").replace(/^(\+91|0091|91(?=\d{10}$)|0(?=\d{10}$))/, ""))
   .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a 10-digit Indian mobile number")
@@ -62,6 +61,6 @@ quoteRoutes.post("/quotes", async (c) => {
   const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (!allowed(ip)) return c.json({ error: "You've sent a few requests already. We'll be in touch, or message us on WhatsApp." }, 429);
 
-  await db.insert(quoteRequests).values({ ...data, extras: [...new Set(data.extras)], timeline: data.timeline ?? null });
+  await createLead({ ...data, source: "form", extras: [...new Set(data.extras)], timeline: data.timeline ?? null });
   return c.json({ ok: true }, 201);
 });

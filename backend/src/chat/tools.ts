@@ -148,6 +148,26 @@ export const TOOLS: ToolDefinition[] = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "request_callback",
+      description:
+        "Save the customer's name and mobile number so a Digibuggy build expert calls or WhatsApps them. Only call this after the customer has agreed to be contacted and has given both.",
+      strict: true,
+      parameters: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "phone", "summary", "budget_rupees"],
+        properties: {
+          name: { type: "string", description: "The customer's name as they gave it." },
+          phone: { type: "string", description: "Their 10-digit Indian mobile number as they gave it." },
+          summary: { type: "string", description: "One or two sentences for the sales team: what they want, the build or parts discussed, and anything important." },
+          budget_rupees: nullable("integer", "Their budget in rupees if known, or null."),
+        },
+      },
+    },
+  },
 ];
 
 export type ToolOutcome = { result: unknown; build?: Build; label?: string; choices?: string[] };

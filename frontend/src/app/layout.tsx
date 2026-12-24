@@ -3,6 +3,7 @@ import { Archivo, Figtree } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ChatWidget } from "@/components/ChatWidget";
+import { LeadTracker } from "@/components/LeadTracker";
 import { Toaster } from "@/components/Toaster";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE, storeSchema } from "@/lib/site";
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteFooter />
         <ChatWidget />
         <Toaster />
+        <LeadTracker />
       </body>
     </html>
   );
