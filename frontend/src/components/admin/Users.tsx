@@ -19,11 +19,10 @@ type Member = {
   createdAt: string;
 };
 
-type Activity = { id: number; email: string; event: string; detail: string | null; by: string | null; ip: string | null; createdAt: string };
 type Issued = { email: string; password: string };
 
 const ROLES: { id: StaffRole; label: string; help: string }[] = [
-  { id: "admin", label: "Admin", help: "Everything: quote requests, prices and stock, users." },
+  { id: "admin", label: "Admin", help: "Everything: leads, prices and stock, users and the activity log." },
   { id: "sales", label: "Sales", help: "Leads only. New leads are shared out between sales staff." },
 ];
 
@@ -71,7 +70,6 @@ function status(m: Member) {
 
 export function Users({ token, me }: { token: string; me: Staff }) {
   const [staff, setStaff] = useState<Member[] | null>(null);
-  const [activity, setActivity] = useState<Activity[] | null>(null);
   const [error, setError] = useState("");
   const [issued, setIssued] = useState<Issued | null>(null);
   const [busy, setBusy] = useState<number | "add" | null>(null);
@@ -79,9 +77,8 @@ export function Users({ token, me }: { token: string; me: Staff }) {
   const load = useCallback(async () => {
     setError("");
     try {
-      const [s, a] = await Promise.all([call<{ staff: Member[] }>(token, "/admin/staff"), call<{ activity: Activity[] }>(token, "/admin/activity")]);
+      const s = await call<{ staff: Member[] }>(token, "/admin/staff");
       setStaff(s.staff);
-      setActivity(a.activity);
     } catch (err) {
       setError(message(err) ?? "Couldn't load the users");
     }
@@ -128,7 +125,7 @@ export function Users({ token, me }: { token: string; me: Staff }) {
       m,
       role === "admin"
         ? `Make ${m.email} an admin? They can change prices and add or remove users, including you. They'll need to sign in again.`
-        : `Change ${m.email} to Sales? They'll only see quote requests, and they'll need to sign in again.`,
+        : `Change ${m.email} to Sales? They'll only see leads, and they'll need to sign in again.`,
       async () => {
         await call(token, `/admin/staff/${m.id}`, { method: "PATCH", body: JSON.stringify({ role }) });
         toast.success(`Now ${role === "admin" ? "an admin" : "in sales"}`, m.email);
@@ -271,66 +268,6 @@ export function Users({ token, me }: { token: string; me: Staff }) {
         </div>
       </div>
 
-      <section className="mt-10">
-        <h2 className="font-display text-lg font-bold tracking-tight">Sign-in activity</h2>
-        <p className="mt-1 text-sm text-muted">The last 200 sign-ins, failed attempts and account changes.</p>
-        <ul className="mt-3 divide-y divide-border rounded-2xl border border-border bg-surface text-sm md:hidden">
-          {activity?.map((a) => {
-            const bad = /failed|locked/i.test(a.event);
-            return (
-              <li key={a.id} className="px-4 py-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className={`font-medium ${bad ? "text-error" : ""}`}>{a.event}</p>
-                  <p className="shrink-0 text-xs text-muted tabular-nums">{when(a.createdAt)}</p>
-                </div>
-                <p className="mt-0.5 break-all text-muted">{a.email}</p>
-                {a.detail && <p className="mt-0.5 text-muted">{a.detail}</p>}
-                <p className="mt-1 text-xs text-dim">
-                  By {a.by ?? "themselves"} · <span className="font-mono">{a.ip ?? "—"}</span>
-                </p>
-              </li>
-            );
-          })}
-          {activity?.length === 0 && <li className="px-4 py-8 text-center text-muted">Nothing yet.</li>}
-        </ul>
-        <div className="mt-3 hidden overflow-x-auto rounded-2xl border border-border bg-surface md:block">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border text-xs text-muted">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">When</th>
-                <th className="px-4 py-2.5 font-medium">Account</th>
-                <th className="px-4 py-2.5 font-medium">What happened</th>
-                <th className="px-4 py-2.5 font-medium">By</th>
-                <th className="px-4 py-2.5 font-medium">IP</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {activity?.map((a) => {
-                const bad = /failed|locked/i.test(a.event);
-                return (
-                  <tr key={a.id}>
-                    <td className="px-4 py-2 whitespace-nowrap text-muted tabular-nums">{when(a.createdAt)}</td>
-                    <td className="px-4 py-2">{a.email}</td>
-                    <td className={`px-4 py-2 ${bad ? "text-error" : ""}`}>
-                      {a.event}
-                      {a.detail && <span className="text-muted"> · {a.detail}</span>}
-                    </td>
-                    <td className="px-4 py-2 text-muted">{a.by ?? "themselves"}</td>
-                    <td className="px-4 py-2 font-mono text-xs text-dim">{a.ip ?? "—"}</td>
-                  </tr>
-                );
-              })}
-              {activity?.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-muted">
-                    Nothing yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
     </div>
   );
 }

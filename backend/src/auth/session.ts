@@ -3,7 +3,7 @@ import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import QRCode from "qrcode";
 import { db } from "../context";
-import { type StaffRole, type StaffUser, staffAudit, staffUsers } from "../db";
+import { type AuditCategory, type StaffRole, type StaffUser, staffAudit, staffUsers } from "../db";
 
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TICKET_TTL_MS = 10 * 60 * 1000;
@@ -125,8 +125,8 @@ export async function recordFailure(user: StaffUser) {
 
 export const clearFailures = (user: StaffUser) => updateStaff(user.id, { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() });
 
-export async function audit(email: string, event: string, detail: string | null, ip: string | null, by: string | null = null) {
-  await db.insert(staffAudit).values({ email, event, detail, ip, by });
+export async function audit(email: string, event: string, detail: string | null, ip: string | null, by: string | null = null, category: AuditCategory = "account") {
+  await db.insert(staffAudit).values({ email, event, category, detail: detail?.slice(0, 1000) ?? null, ip, by });
 }
 
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";

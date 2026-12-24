@@ -14,7 +14,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "sheet:sync": "tsx scripts/sync-sheet.ts",
     "sheet:check": "tsx scripts/check-sheet.ts",
-    "staff:add": "tsx scripts/staff-add.ts"
+    "staff:add": "tsx scripts/staff-add.ts",
+    "staff:password": "tsx scripts/staff-password.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.8",

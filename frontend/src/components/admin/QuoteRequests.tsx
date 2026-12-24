@@ -1,7 +1,7 @@
 "use client";
 
 import { quoteUseLabel } from "@pcb/shared";
-import { ExternalLink, Flame, Mail, Phone, RefreshCw } from "lucide-react";
+import { ExternalLink, Flame, Mail, Phone, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { toast } from "@/lib/toast";
@@ -126,6 +126,27 @@ export function QuoteRequests({ token, onLogout }: { token: string; onLogout: ()
     if (patch.status && before && patch.status !== before.status) toast.success(`Moved to ${STATUSES.find((s) => s.id === patch.status)!.label}`);
   }
 
+  async function remove(lead: Lead) {
+    const who = lead.name ?? (lead.phone ? displayPhone(lead.phone) : "this lead");
+    if (!window.confirm(`Delete ${who} permanently? This can't be undone. Its details are kept in the activity log.`)) return;
+    try {
+      await call(token, `/admin/quotes/${lead.id}`, { method: "DELETE" });
+      setData((d) =>
+        d && {
+          ...d,
+          quotes: d.quotes.filter((q) => q.id !== lead.id),
+          counts: lead.phone ? { ...d.counts, [lead.status]: Math.max(0, (d.counts[lead.status] ?? 1) - 1) } : d.counts,
+          taps: lead.phone ? d.taps : Math.max(0, d.taps - 1),
+        },
+      );
+      toast.success("Lead deleted", who);
+    } catch (err) {
+      toast.error("Couldn't delete", err instanceof Error ? err.message : undefined);
+    }
+  }
+
+  const isAdmin = data ? data.team.find((m) => m.id === data.me)?.role === "admin" : false;
+
   const counts = data?.counts ?? {};
   const total = Object.values(counts).reduce((n, c) => n + (c ?? 0), 0);
   const quotes = data?.quotes ?? null;
@@ -208,8 +229,10 @@ export function QuoteRequests({ token, onLogout }: { token: string; onLogout: ()
           </p>
         )}
         {view === "taps"
-          ? quotes?.map((q) => <TapCard key={q.id} tap={q} />)
-          : quotes?.map((q) => <LeadCard key={q.id} lead={q} team={data?.team ?? []} me={data?.me ?? null} onUpdate={update} />)}
+          ? quotes?.map((q) => <TapCard key={q.id} tap={q} onDelete={isAdmin ? () => void remove(q) : undefined} />)
+          : quotes?.map((q) => (
+              <LeadCard key={q.id} lead={q} team={data?.team ?? []} me={data?.me ?? null} onUpdate={update} onDelete={isAdmin ? () => void remove(q) : undefined} />
+            ))}
       </div>
     </div>
   );
@@ -235,7 +258,33 @@ function SourceBadge({ source }: { source: Source }) {
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.style}`}>{s.label}</span>;
 }
 
-function LeadCard({ lead: q, team, me, onUpdate }: { lead: Lead; team: Member[]; me: number | null; onUpdate: (id: string, patch: Patch) => Promise<void> }) {
+function DeleteButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Delete lead"
+      title="Delete lead"
+      className="grid size-9 shrink-0 place-items-center rounded-full border border-border text-muted transition-colors hover:border-error hover:bg-error-tint hover:text-error"
+    >
+      <Trash2 className="size-4" aria-hidden />
+    </button>
+  );
+}
+
+function LeadCard({
+  lead: q,
+  team,
+  me,
+  onUpdate,
+  onDelete,
+}: {
+  lead: Lead;
+  team: Member[];
+  me: number | null;
+  onUpdate: (id: string, patch: Patch) => Promise<void>;
+  onDelete?: () => void;
+}) {
   const [notes, setNotes] = useState(q.adminNotes ?? "");
   const [noteState, setNoteState] = useState<"idle" | "saving" | "saved">("idle");
   const [busy, setBusy] = useState(false);
@@ -297,17 +346,20 @@ function LeadCard({ lead: q, team, me, onUpdate }: { lead: Lead; team: Member[];
             {q.source === "form" && ` · prefers ${q.contactVia === "call" ? "a call" : "WhatsApp"}`}
           </p>
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          aria-pressed={q.hot}
-          onClick={() => void change({ hot: !q.hot }, "Couldn't change the hot flag")}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${
-            q.hot ? "border-accent bg-accent text-accent-ink" : "border-border text-muted hover:text-foreground"
-          }`}
-        >
-          <Flame className="size-4" aria-hidden /> {q.hot ? "Hot" : "Mark hot"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            aria-pressed={q.hot}
+            onClick={() => void change({ hot: !q.hot }, "Couldn't change the hot flag")}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${
+              q.hot ? "border-accent bg-accent text-accent-ink" : "border-border text-muted hover:text-foreground"
+            }`}
+          >
+            <Flame className="size-4" aria-hidden /> {q.hot ? "Hot" : "Mark hot"}
+          </button>
+          {onDelete && <DeleteButton onClick={onDelete} />}
+        </div>
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-2 text-sm sm:flex sm:flex-wrap">
@@ -415,13 +467,16 @@ function LeadCard({ lead: q, team, me, onUpdate }: { lead: Lead; team: Member[];
   );
 }
 
-function TapCard({ tap }: { tap: Lead }) {
+function TapCard({ tap, onDelete }: { tap: Lead; onDelete?: () => void }) {
   const d = tap.details ?? {};
   return (
     <article className="rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 font-semibold break-words">{d.buildName ?? (d.page === "/" ? "Home page" : (d.page ?? "Website"))}</p>
-        <p className="text-sm text-dim">{when(tap.createdAt)}</p>
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-dim">{when(tap.createdAt)}</p>
+          {onDelete && <DeleteButton onClick={onDelete} />}
+        </div>
       </div>
       {d.buildName && d.page && <p className="mt-0.5 text-sm break-all text-muted">From {d.page}</p>}
       {d.text && (

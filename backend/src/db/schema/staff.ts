@@ -24,16 +24,20 @@ export const staffUsers = pgTable("staff_users", {
 
 export type StaffUser = typeof staffUsers.$inferSelect;
 
+export const AUDIT_CATEGORIES = ["login", "delete", "lead", "price", "account"] as const;
+export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
+
 export const staffAudit = pgTable(
   "staff_audit",
   {
     id: serial("id").primaryKey(),
     email: text("email").notNull(),
     event: text("event").notNull(),
+    category: text("category").$type<AuditCategory>().notNull().default("account"),
     detail: text("detail"),
     by: text("by"),
     ip: text("ip"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("staff_audit_created_idx").on(t.createdAt)],
+  (t) => [index("staff_audit_created_idx").on(t.createdAt), index("staff_audit_category_idx").on(t.category, t.createdAt)],
 );

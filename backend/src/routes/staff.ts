@@ -1,11 +1,11 @@
-import { asc, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, lt } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { clientIp, rateLimit } from "../auth/limits";
 import { TEMP_PASSWORD_TTL_MS, generateTempPassword, hashPassword } from "../auth/password";
 import { type StaffEnv, audit, findStaff, findStaffByEmail, requireAdmin, updateStaff } from "../auth/session";
 import { db } from "../context";
-import { STAFF_ROLES, type StaffUser, staffAudit, staffUsers } from "../db";
+import { AUDIT_CATEGORIES, STAFF_ROLES, type StaffUser, staffAudit, staffUsers } from "../db";
 
 export const staffRoutes = new Hono<StaffEnv>();
 
@@ -143,11 +143,29 @@ staffRoutes.delete("/admin/staff/:id", requireAdmin, async (c) => {
     if ((admins?.n ?? 0) <= 1) return c.json({ error: "You can't remove the last admin." }, 400);
   }
   await db.delete(staffUsers).where(eq(staffUsers.id, user.id));
-  await audit(user.email, "Account removed", user.role, clientIp(c), me.email);
+  await audit(user.email, "Account removed", user.role, clientIp(c), me.email, "delete");
   return c.json({ ok: true });
 });
 
+const PAGE = 100;
+
+const activityQuery = z.object({
+  category: z.enum([...AUDIT_CATEGORIES, "all"]).default("all"),
+  before: z.coerce.number().int().positive().optional(),
+});
+
 staffRoutes.get("/admin/activity", requireAdmin, async (c) => {
-  const rows = await db.select().from(staffAudit).orderBy(desc(staffAudit.createdAt)).limit(200);
-  return c.json({ activity: rows });
+  const parsed = activityQuery.safeParse(c.req.query());
+  if (!parsed.success) return c.json({ error: "Unknown filter" }, 400);
+  const { category, before } = parsed.data;
+  const where = and(category === "all" ? undefined : eq(staffAudit.category, category), before ? lt(staffAudit.id, before) : undefined);
+  const [rows, counts] = await Promise.all([
+    db.select().from(staffAudit).where(where).orderBy(desc(staffAudit.id)).limit(PAGE + 1),
+    db.select({ category: staffAudit.category, n: count() }).from(staffAudit).groupBy(staffAudit.category),
+  ]);
+  return c.json({
+    activity: rows.slice(0, PAGE),
+    more: rows.length > PAGE,
+    counts: Object.fromEntries(counts.map((r) => [r.category, r.n])),
+  });
 });

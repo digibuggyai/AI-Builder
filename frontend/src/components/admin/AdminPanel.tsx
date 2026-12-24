@@ -4,6 +4,7 @@ import { AlertTriangle, ExternalLink, LogOut, RefreshCw, Search } from "lucide-r
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { Account } from "./Account";
+import { ActivityLog } from "./ActivityLog";
 import { SESSION_EXPIRED, type Staff, TOKEN_KEY, call, readToken, saveToken, when } from "./api";
 import { QuoteRequests } from "./QuoteRequests";
 import { ReadyBuildsCheck } from "./ReadyBuildsCheck";
@@ -104,18 +105,23 @@ export function AdminPanel() {
   return <AdminShell session={session} onSession={signIn} onLogout={logout} />;
 }
 
-type View = "quotes" | "prices" | "ready" | "users" | "account";
+type View = "quotes" | "prices" | "ready" | "users" | "activity" | "account";
 
 function AdminShell({ session, onSession, onLogout }: { session: Session; onSession: (token: string, user: Staff) => void; onLogout: () => void }) {
   const { token, user } = session;
   const isAdmin = user.role === "admin";
   const [view, setView] = useState<View>("quotes");
+  const signOut = () => {
+    void call(token, "/auth/logout", { method: "POST" }).catch(() => {});
+    onLogout();
+  };
   const views: [View, string][] = isAdmin
     ? [
         ["quotes", "Leads"],
         ["prices", "Prices and stock"],
         ["ready", "Ready builds"],
         ["users", "Users"],
+        ["activity", "Activity log"],
         ["account", "Account"],
       ]
     : [
@@ -140,7 +146,7 @@ function AdminShell({ session, onSession, onLogout }: { session: Session; onSess
         </nav>
         <div className="flex items-center gap-4 text-sm">
           <span className="hidden text-muted sm:inline">{user.name ?? user.email}</span>
-          <button onClick={onLogout} className="inline-flex items-center gap-1.5 text-muted hover:text-foreground">
+          <button onClick={signOut} className="inline-flex items-center gap-1.5 text-muted hover:text-foreground">
             <LogOut className="size-4" aria-hidden /> Sign out
           </button>
         </div>
@@ -149,6 +155,7 @@ function AdminShell({ session, onSession, onLogout }: { session: Session; onSess
       {view === "prices" && isAdmin && <Dashboard token={token} onLogout={onLogout} />}
       {view === "ready" && isAdmin && <ReadyBuildsCheck />}
       {view === "users" && isAdmin && <Users token={token} me={user} />}
+      {view === "activity" && isAdmin && <ActivityLog token={token} onLogout={onLogout} />}
       {view === "account" && <Account token={token} user={user} onSession={onSession} onLogout={onLogout} />}
     </div>
   );

@@ -1,9 +1,10 @@
 import { and, asc, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import { type StaffEnv, requireSignedIn } from "../auth/session";
+import { clientIp } from "../auth/limits";
+import { type StaffEnv, audit, requireSignedIn } from "../auth/session";
 import { db } from "../context";
-import { QUOTE_STATUSES, quoteRequests, sheetProducts, staffUsers, syncRuns } from "../db";
+import { QUOTE_STATUSES, type QuoteRequest, quoteRequests, sheetProducts, staffUsers, syncRuns } from "../db";
 import { autoPricePaise, finalPricePaise } from "../catalog";
 import { syncSheet } from "../sheet/sync";
 
@@ -85,6 +86,11 @@ adminRoutes.patch("/admin/products/:id", async (c) => {
   const parsed = priceBody.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "Price must be a whole number of rupees, or empty to clear" }, 400);
 
+  const [before] = await db
+    .select({ name: sheetProducts.name, overridePricePaise: sheetProducts.overridePricePaise })
+    .from(sheetProducts)
+    .where(eq(sheetProducts.id, id));
+  if (!before) return c.json({ error: "Not found" }, 404);
   const [row] = await db
     .update(sheetProducts)
     .set({
@@ -94,11 +100,23 @@ adminRoutes.patch("/admin/products/:id", async (c) => {
     .where(eq(sheetProducts.id, id))
     .returning({ id: sheetProducts.id, overridePricePaise: sheetProducts.overridePricePaise });
   if (!row) return c.json({ error: "Not found" }, 404);
+  const me = c.get("staff");
+  const price = (paise: number | null) => (paise == null ? "sheet price" : rupees(paise / 100));
+  await audit(me.email, parsed.data.priceRupees == null ? "Price override cleared" : "Price changed", `${before.name}: ${price(before.overridePricePaise)} → ${price(row.overridePricePaise)}`, clientIp(c), null, "price");
   return c.json(row);
 });
 
 adminRoutes.post("/admin/sync", async (c) => {
   const result = await syncSheet(db, "admin");
+  const me = c.get("staff");
+  await audit(
+    me.email,
+    result.ok ? "Synced the price sheet" : "Price sheet sync failed",
+    result.ok ? `${result.rows} rows, ${result.priceChanges} price changes` : (result.error ?? null),
+    clientIp(c),
+    null,
+    "price",
+  );
   return c.json(result, result.ok ? 200 : 502);
 });
 
@@ -158,6 +176,8 @@ adminRoutes.patch("/admin/quotes/:id", async (c) => {
   if (assignedTo != null && !(await db.select({ id: staffUsers.id }).from(staffUsers).where(eq(staffUsers.id, assignedTo)))[0]) {
     return c.json({ error: "That team member doesn't exist" }, 400);
   }
+  const [before] = await db.select().from(quoteRequests).where(eq(quoteRequests.id, id.data));
+  if (!before) return c.json({ error: "Not found" }, 404);
   const [row] = await db
     .update(quoteRequests)
     .set({
@@ -170,5 +190,36 @@ adminRoutes.patch("/admin/quotes/:id", async (c) => {
     .where(eq(quoteRequests.id, id.data))
     .returning();
   if (!row) return c.json({ error: "Not found" }, 404);
+
+  const changes: string[] = [];
+  if (status && status !== before.status) changes.push(`status ${before.status} → ${status}`);
+  if (hot !== undefined && hot !== before.hot) changes.push(hot ? "marked hot" : "unmarked hot");
+  if (assignedTo !== undefined && assignedTo !== before.assignedTo) {
+    const [person] = assignedTo == null ? [] : await db.select({ name: staffUsers.name, email: staffUsers.email }).from(staffUsers).where(eq(staffUsers.id, assignedTo));
+    changes.push(person ? `assigned to ${person.name ?? person.email}` : "unassigned");
+  }
+  if (adminNotes !== undefined && (adminNotes?.trim() || null) !== before.adminNotes) changes.push("notes edited");
+  if (changes.length) await audit(c.get("staff").email, "Lead updated", `${leadLabel(before)}: ${changes.join(", ")}`, clientIp(c), null, "lead");
   return c.json(row);
 });
+
+adminRoutes.delete("/admin/quotes/:id", async (c) => {
+  const me = c.get("staff");
+  if (me.role !== "admin") return c.json({ error: "Only admins can delete leads." }, 403);
+  const id = z.uuid().safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "Bad id" }, 400);
+  const [row] = await db.delete(quoteRequests).where(eq(quoteRequests.id, id.data)).returning();
+  if (!row) return c.json({ error: "Not found" }, 404);
+  const created = row.createdAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+  const build = row.details?.buildName ? ` · ${row.details.buildName}` : "";
+  await audit(me.email, "Lead deleted", `${leadLabel(row)}${build} · ${row.status} · from ${created}`, clientIp(c), null, "delete");
+  return c.json({ ok: true });
+});
+
+function leadLabel(q: QuoteRequest) {
+  return [q.name ?? "No name", q.phone, q.source].filter(Boolean).join(" · ");
+}
+
+function rupees(n: number) {
+  return `₹${Math.round(n).toLocaleString("en-IN")}`;
+}

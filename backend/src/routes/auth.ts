@@ -82,11 +82,11 @@ authRoutes.post("/auth/login", loginLimit, ipGuard, async (c) => {
   if (!(await verifyPassword(password, user.passwordHash))) {
     ipFailures.fail(ip);
     const locked = await recordFailure(user);
-    await audit(user.email, locked ? "Locked: too many wrong passwords" : "Failed sign-in", "wrong password", ip);
+    await audit(user.email, locked ? "Locked: too many wrong passwords" : "Failed sign-in", "wrong password", ip, null, "login");
     return c.json({ error: locked ? LOCKED : BAD_LOGIN }, locked ? 429 : 401);
   }
   if (tempPasswordExpired(user)) {
-    await audit(user.email, "Failed sign-in", "temporary password expired", ip);
+    await audit(user.email, "Failed sign-in", "temporary password expired", ip, null, "login");
     return c.json({ error: "Your temporary password has expired. Ask an admin for a new one." }, 401);
   }
   if (user.totpEnabled) return c.json({ step: "totp", ticket: issueTicket(user, "totp") });
@@ -107,7 +107,7 @@ authRoutes.post("/auth/totp", codeLimit, ipGuard, async (c) => {
   if (!byApp && !byRecovery) {
     ipFailures.fail(ip);
     const locked = await recordFailure(user);
-    await audit(user.email, locked ? "Locked: too many wrong codes" : "Failed 2FA code", "wrong code", ip);
+    await audit(user.email, locked ? "Locked: too many wrong codes" : "Failed 2FA code", "wrong code", ip, null, "login");
     return c.json({ error: locked ? LOCKED : BAD_CODE }, locked ? 429 : 401);
   }
   const extra: Record<string, unknown> = {};
@@ -117,8 +117,8 @@ authRoutes.post("/auth/totp", codeLimit, ipGuard, async (c) => {
     await audit(user.email, "2FA turned on", "authenticator app", ip);
   }
   const fresh = (await findStaff(user.id))!;
-  if (byRecovery) await audit(user.email, "Used a recovery code", `${recoveryCodesLeft(fresh)} left`, ip);
-  await audit(user.email, "Signed in", user.role, ip);
+  if (byRecovery) await audit(user.email, "Used a recovery code", `${recoveryCodesLeft(fresh)} left`, ip, null, "login");
+  await audit(user.email, "Signed in", user.role, ip, null, "login");
   return finish(c, fresh, extra);
 });
 
@@ -175,6 +175,12 @@ authRoutes.post("/auth/recovery-codes", requireSignedIn, accountLimit, async (c)
 authRoutes.post("/auth/logout-all", requireSignedIn, async (c) => {
   const user = c.get("staff");
   await updateStaff(user.id, { tokenVersion: user.tokenVersion + 1 });
-  await audit(user.email, "Signed out everywhere", "all sessions ended", clientIp(c));
+  await audit(user.email, "Signed out everywhere", "all sessions ended", clientIp(c), null, "login");
+  return c.json({ ok: true });
+});
+
+authRoutes.post("/auth/logout", requireSignedIn, async (c) => {
+  const user = c.get("staff");
+  await audit(user.email, "Signed out", null, clientIp(c), null, "login");
   return c.json({ ok: true });
 });
