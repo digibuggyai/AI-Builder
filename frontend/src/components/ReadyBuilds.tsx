@@ -4,6 +4,7 @@ import { ArrowRight, FileDown, FileText } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
+import { SectionHead } from "@/components/home/SectionHead";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { formatINR } from "@/lib/parts";
 import { pageForRange, PREBUILDS, prebuildImage, prebuildMessage, prebuildPdf, quotationPath, readyPrice, type ReadyPrices } from "@/lib/prebuilds";
@@ -15,19 +16,14 @@ export function ReadyBuilds({ prices }: { prices: ReadyPrices | null }) {
 
   return (
     <section id="ready" aria-labelledby="ready-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:pb-24">
-      <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-highlight uppercase">Ready builds</p>
-          <h2 id="ready-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
-            Don&apos;t want to pick parts?
-            <br />
-            <span className="text-highlight">Start from one of ours.</span>
-          </h2>
-        </div>
-        <p className="max-w-xs text-muted lg:text-right">
-          {PREBUILDS.reduce((n, r) => n + r.builds.length, 0)} tested builds across {PREBUILDS.length} uses. Get a quotation with today&apos;s prices, or ask us on WhatsApp.
-        </p>
-      </div>
+      <SectionHead
+        id="ready-title"
+        label="Ready builds"
+        meta={`${PREBUILDS.reduce((n, r) => n + r.builds.length, 0)} builds · ${PREBUILDS.length} uses`}
+        title="Don't want to pick parts?"
+        highlight="Start from one of ours."
+      />
+      <p className="mt-4 max-w-xl text-muted">Tested builds for every kind of work. Get a quotation with today&apos;s prices, or ask us on WhatsApp.</p>
 
       <div role="tablist" aria-label="Build type" className="-mx-4 mt-8 flex snap-x gap-2 overflow-x-auto px-4 pb-1 scrollbar-none">
         {PREBUILDS.map((r) => {

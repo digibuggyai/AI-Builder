@@ -1,3 +1,4 @@
+import { SectionHead } from "@/components/home/SectionHead";
 import { ArrowUpRight, Star } from "lucide-react";
 import { cacheLife } from "next/cache";
 
@@ -61,14 +62,7 @@ export async function GoogleReviews() {
   return (
     <section id="reviews" aria-labelledby="reviews-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:pb-24">
       <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-        <div>
-          <p className="text-[11px] font-semibold tracking-[0.16em] text-highlight uppercase">Reviews on Google</p>
-          <h2 id="reviews-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
-            What our customers
-            <br />
-            <span className="text-highlight">say about us.</span>
-          </h2>
-        </div>
+        <SectionHead id="reviews-title" label="Reviews on Google" title="What our customers" highlight="say about us." />
         <div className="flex items-center gap-4 rounded-2xl bg-surface-2 px-5 py-4">
           <span className="font-display text-5xl leading-none font-bold tracking-tight tabular-nums">{place.rating.toFixed(1)}</span>
           <span>

@@ -1,24 +1,68 @@
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gamepad2, Headset, ListChecks } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Box, Check, ChevronDown, Fan, Headset, ListChecks, MapPin, MemoryStick, Plug, ShieldCheck, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GoogleReviews } from "@/components/GoogleReviews";
+import { LiveQuote } from "@/components/home/LiveQuote";
+import { SectionHead } from "@/components/home/SectionHead";
 import { JsonLd } from "@/components/JsonLd";
-import { LivePc } from "@/components/LivePc";
 import { HeroModes } from "@/components/ModeCards";
 import { ReadyBuilds } from "@/components/ReadyBuilds";
-import { getReadyPrices } from "@/lib/readyPrices";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { heroQuotes } from "@/lib/heroQuote";
 import { formatINR } from "@/lib/parts";
+import { getReadyPrices } from "@/lib/readyPrices";
 import { SITE, whatsappWith } from "@/lib/site";
 import whitePc from "../../public/builds/white.jpg";
-import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
-const checks = [
-  { title: "Socket and memory", text: "CPU, motherboard and RAM have to agree: AM4, AM5 or LGA1700, DDR4 or DDR5." },
-  { title: "Case clearance", text: "GPU length, cooler height, radiator and board size, in millimetres." },
-  { title: "Cooling", text: "The cooler has to handle the CPU's heat, with room to spare." },
-  { title: "Power", text: "CPU boost plus GPU load, with about 30% spare on the supply." },
+const NAVY = "bg-[linear-gradient(160deg,#00234c_0%,#00183a_55%,#001229_100%)]";
+
+const REPORT: { group: string; icon: LucideIcon; items: [string, string][] }[] = [
+  {
+    group: "Fit",
+    icon: Box,
+    items: [
+      ["CPU socket", "matches the motherboard: AM4, AM5 or LGA1700"],
+      ["Board size", "fits the case: ATX, Micro-ATX or Mini-ITX"],
+      ["GPU length", "fits inside the case, in millimetres"],
+      ["Cooler height", "clears the side panel"],
+      ["Radiator", "has a mount in the case"],
+      ["Power supply", "fits the case's PSU bay"],
+    ],
+  },
+  {
+    group: "Memory and storage",
+    icon: MemoryStick,
+    items: [
+      ["RAM type", "matches the motherboard: DDR4 or DDR5"],
+      ["RAM and CPU", "the processor supports that memory"],
+      ["Sticks", "no more sticks than slots"],
+      ["Capacity", "within the board's maximum"],
+      ["NVMe drive", "the board has an M.2 slot for it"],
+    ],
+  },
+  {
+    group: "Heat",
+    icon: Fan,
+    items: [
+      ["Cooler mount", "fits the CPU socket"],
+      ["Cooler rating", "handles the CPU's heat"],
+      ["Headroom", "25% spare, so the fans stay quiet"],
+    ],
+  },
+  {
+    group: "Power and display",
+    icon: Plug,
+    items: [
+      ["Total draw", "CPU boost plus GPU load, within the supply"],
+      ["GPU minimum", "meets the maker's recommended wattage"],
+      ["Spare power", "about 30% extra on the supply"],
+      ["Display", "a graphics card when the CPU has none built in"],
+    ],
+  },
 ];
+
+const OFFSETS = REPORT.map((_, i) => REPORT.slice(0, i).reduce((sum, g) => sum + g.items.length, 0));
 
 const faqs = [
   {
@@ -64,39 +108,70 @@ const faqs = [
   { q: "Do I need an account?", a: "No. You can build, check and share a PC without signing up." },
 ];
 
-function Eyebrow({ children, light }: { children: React.ReactNode; light?: boolean }) {
-  return (
-    <p className={`text-[11px] font-semibold tracking-[0.16em] uppercase ${light ? "text-gold" : "text-highlight"}`}>{children}</p>
-  );
+async function HeroQuote() {
+  return <LiveQuote quotes={heroQuotes(await getReadyPrices())} />;
 }
 
 async function ReadyBuildsWithPrices() {
   return <ReadyBuilds prices={await getReadyPrices()} />;
 }
 
+function Hero() {
+  return (
+    <section className={`relative isolate overflow-hidden ${NAVY} text-white`}>
+      <div aria-hidden className="absolute -bottom-64 -left-40 -z-10 size-[680px] rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.2),transparent)]" />
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.035)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.035)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_70%_40%,#000_20%,transparent_70%)]"
+      />
+      <div className="hero-grid mx-auto grid max-w-6xl grid-cols-1 gap-12 px-5 pt-28 pb-16 sm:pt-32 lg:min-h-[min(100svh,880px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,450px)] lg:items-center lg:gap-12 lg:pt-24 lg:pb-14">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-gold uppercase ring-1 ring-gold/35">
+            <MapPin className="size-3.5" aria-hidden /> AI PC Builder · {SITE.store}
+          </p>
+          <h1 className="mt-6 font-display text-[clamp(36px,4.3vw,58px)] leading-[1.04] font-bold tracking-[-0.025em] text-balance">
+            Build a PC that <span className="text-gold">works the first time.</span>
+          </h1>
+          <p className="mt-5 max-w-md text-[#d5dde8]">
+            Tell it what you need, or pick every part yourself. Every part is checked against the rest, with live prices in rupees, and the
+            quotation is ready the moment you are.
+          </p>
+          <HeroModes />
+          <dl className="hero-stats mt-8 grid max-w-md grid-cols-3 divide-x divide-white/15 border-y border-white/15 py-4 text-center">
+            {[
+              ["18", "compatibility checks"],
+              [`${SITE.warrantyYears} yr`, "warranty"],
+              ["10", "use cases"],
+            ].map(([n, label]) => (
+              <div key={label} className="px-2">
+                <dt className="font-display text-2xl font-bold text-gold">{n}</dt>
+                <dd className="mt-0.5 text-xs text-[#d5dde8]/75">{label}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        <Suspense fallback={<LiveQuote quotes={heroQuotes(null)} />}>
+          <HeroQuote />
+        </Suspense>
+      </div>
+    </section>
+  );
+}
+
 function BeginOptions() {
   const consult = SITE.consultUrl ?? whatsappWith(`Hi Digibuggy, I'd like to book the ₹${SITE.consultRupees} expert consultation for a new PC.`);
   return (
     <section aria-labelledby="begin-title" className="mx-auto max-w-6xl px-4 pt-16 sm:pt-24">
-      <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-        <div>
-          <Eyebrow>Where to start</Eyebrow>
-          <h2 id="begin-title" className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
-            Two ways to begin
-            <br />
-            <span className="text-highlight">your build.</span>
-          </h2>
-        </div>
-        <p className="max-w-xs text-muted lg:text-right">Plan it yourself in a few minutes, or sit down with one of our build experts first.</p>
-      </div>
+      <SectionHead id="begin-title" label="Where to start" meta="Free quote or a ₹99 expert call" title="Two ways to begin" highlight="your build." />
 
-      <div className="mt-10 grid gap-3 md:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-3 md:grid-cols-2">
         <Link
           href="/get-quote"
-          className="group relative flex min-h-[300px] flex-col overflow-hidden rounded-3xl border border-border bg-surface p-6 transition-transform hover:-translate-y-1 sm:p-8"
+          className="group relative flex min-h-[300px] flex-col overflow-hidden rounded-3xl border border-border bg-surface p-6 transition-[translate,border-color] hover:-translate-y-1 hover:border-foreground/30 sm:p-8"
         >
           <div className="flex items-start justify-between">
-            <span className="grid size-12 place-items-center rounded-2xl bg-surface-2">
+            <span className="grid size-12 place-items-center rounded-2xl bg-navy text-gold">
               <ListChecks className="size-6" aria-hidden />
             </span>
             <span className="rounded-full bg-ok-tint px-3 py-1 text-xs font-semibold text-ok">Free</span>
@@ -105,9 +180,13 @@ function BeginOptions() {
           <p className="mt-2 max-w-sm text-muted">
             Tell us your budget and what the PC is for. Our build team sends you a full price list, or you can build it yourself online.
           </p>
+          <div aria-hidden className="mt-6 grid max-w-sm grid-cols-2 gap-x-6 gap-y-3 text-[10px] font-semibold tracking-[0.16em] text-dim uppercase">
+            <span className="border-b border-dashed border-border-strong pb-1.5">Budget</span>
+            <span className="border-b border-dashed border-border-strong pb-1.5">Use</span>
+          </div>
           <span className="mt-auto inline-flex items-center gap-2 pt-8 font-semibold">
             Start my quote
-            <span className="grid size-8 place-items-center rounded-full bg-foreground text-background transition-colors group-hover:bg-accent group-hover:text-accent-ink">
+            <span className="grid size-8 place-items-center rounded-full bg-navy text-white transition-colors group-hover:bg-accent group-hover:text-accent-ink">
               <ArrowRight className="size-4" aria-hidden />
             </span>
           </span>
@@ -117,20 +196,17 @@ function BeginOptions() {
           href={consult}
           target="_blank"
           rel="noopener noreferrer"
-          className="group relative isolate flex min-h-[300px] flex-col overflow-hidden rounded-3xl bg-[linear-gradient(160deg,#00234c_0%,#00183a_55%,#001229_100%)] p-6 text-white transition-transform hover:-translate-y-1 sm:p-8"
+          className={`group relative isolate flex min-h-[300px] flex-col overflow-hidden rounded-3xl ${NAVY} p-6 text-white transition-transform hover:-translate-y-1 sm:p-8`}
         >
-          <div
-            aria-hidden
-            className="absolute -right-24 -bottom-24 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.28),transparent)]"
-          />
+          <div aria-hidden className="absolute -right-24 -bottom-24 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.28),transparent)]" />
           <div className="flex items-start justify-between">
-            <span className="grid size-12 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
+            <span className="grid size-12 place-items-center rounded-2xl bg-white/10 text-gold ring-1 ring-white/15">
               <Headset className="size-6" aria-hidden />
             </span>
             <span className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-ink">{formatINR(SITE.consultRupees)}</span>
           </div>
           <h3 className="mt-8 font-display text-3xl font-bold tracking-[-0.02em]">Talk to an expert</h3>
-          <p className="mt-2 max-w-sm text-white/70">
+          <p className="mt-2 max-w-sm text-[#d5dde8]">
             Not sure what you need? A Digibuggy build expert plans the PC with you, around your work, your games and your budget.
           </p>
           <span className="mt-auto inline-flex items-center gap-2 pt-8 font-semibold">
@@ -145,131 +221,76 @@ function BeginOptions() {
   );
 }
 
-const faqSchema = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-};
-
-export default function HomePage() {
+function CompatibilityReport() {
   return (
-    <>
-      <JsonLd data={faqSchema} />
-      <section className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#00234c_0%,#00183a_55%,#001229_100%)] text-white">
-        <div
-          aria-hidden
-          className="absolute -bottom-56 -left-32 -z-10 size-[640px] rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.22),transparent)]"
-        />
-        <div className="relative mx-auto flex min-h-[min(100svh,860px)] max-w-6xl px-5 pt-32 pb-12">
-          <LivePc className="pc-fade absolute top-1/2 right-[-20%] -z-10 w-[90%] -translate-y-1/2 opacity-35 sm:right-[-6%] sm:w-[62%] lg:right-0 lg:w-[min(48%,560px)] lg:opacity-100" />
-            <div className="flex flex-col justify-between gap-16 self-stretch">
-              <div>
-                <h1 className="max-w-xl">
-                  <span className="block font-display text-[clamp(38px,5.2vw,68px)] leading-[1.02] font-bold tracking-[-0.025em]">
-                    Build a PC that
-                    <br />
-                    <span className="text-gold">works the first time.</span>
-                  </span>
-                </h1>
-                <p className="mt-5 max-w-md text-[#d5dde8]">
-                  The AI PC builder for India. Tell it what you need, or pick every part yourself. Each part is checked against the rest, with live prices in rupees.
-                </p>
-                <HeroModes />
-              </div>
-              <dl className="flex flex-wrap gap-x-10 gap-y-4">
-                {[
-                  ["18", "compatibility checks"],
-                  ["10", "use cases"],
-                  [`${SITE.warrantyYears} yr`, "warranty on every build"],
-                ].map(([n, label]) => (
-                  <div key={label}>
-                    <dt className="font-display text-2xl font-bold text-gold">{n}</dt>
-                    <dd className="text-sm text-[#d5dde8]/75">{label}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-        </div>
-      </section>
+    <section id="how" aria-labelledby="how-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:py-24">
+      <SectionHead id="how-title" label="Compatibility report" meta="Runs every time you add a part" title="Most builders check the socket." highlight="We check eighteen things." />
 
-      <BeginOptions />
-
-      <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:py-24">
-        <div className="max-w-2xl sm:ml-auto sm:text-right">
-          <Eyebrow>What gets checked</Eyebrow>
-          <h2 className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
-            Most builders check the socket.
-            <br />
-            <span className="text-highlight">We check eighteen things.</span>
-          </h2>
-          <p className="mt-4 text-muted">Size, power, heat and memory, every time you add a part.</p>
-        </div>
-
-        <div className="mt-12 grid gap-4 lg:grid-cols-[1.1fr_0.75fr_1fr]">
-          <div className="relative min-h-[320px] overflow-hidden rounded-3xl bg-[#0a0a0c] sm:min-h-[420px]">
-            <Image
-              src={whitePc}
-              alt="A white PC with a glass side panel, built by Digibuggy"
-              fill
-              sizes="(min-width: 1024px) 440px, 100vw"
-              placeholder="blur"
-              className="scale-[1.35] object-cover object-[62%_55%]"
-            />
-            <span className="absolute top-4 right-4 inline-flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-navy shadow-lg">
-              <span className="grid size-6 place-items-center rounded-full bg-navy text-gold">
-                <Check className="size-3" strokeWidth={3} aria-hidden />
-              </span>
-              Built at Digibuggy
+      <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-[0.85fr_1.15fr]">
+        <div className="relative min-h-[360px] overflow-hidden rounded-3xl bg-[#0a0a0c] lg:min-h-0">
+          <Image
+            src={whitePc}
+            alt="A white PC with a glass side panel, built by Digibuggy"
+            fill
+            sizes="(min-width: 1024px) 460px, 100vw"
+            placeholder="blur"
+            className="scale-[1.3] object-cover object-[62%_55%]"
+          />
+          <span className="absolute top-4 right-4 inline-flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-navy shadow-lg">
+            <span className="grid size-6 place-items-center rounded-full bg-navy text-gold">
+              <Check className="size-3" strokeWidth={3} aria-hidden />
+            </span>
+            Built at Digibuggy
+          </span>
+          <div className="absolute inset-x-4 bottom-4 flex items-center gap-4 rounded-2xl bg-gold p-4 text-navy">
+            <span className="font-display text-5xl leading-none font-bold tracking-tight">18</span>
+            <span className="text-sm leading-snug font-medium">
+              checks on every build, before it reaches the bench. Then a 24–48 hour stress test on the real PC.
             </span>
           </div>
-
-          <div className="grid gap-4">
-            <div className="flex min-h-[190px] flex-col justify-between rounded-3xl bg-gold p-6 text-navy">
-              <span className="font-display text-6xl leading-none font-bold tracking-tight">18</span>
-              <span className="text-sm font-medium">compatibility checks on every build</span>
-            </div>
-            <div className="flex min-h-[210px] flex-col justify-between rounded-3xl bg-surface-2 p-6">
-              <span className="grid size-11 place-items-center self-end rounded-full bg-navy text-gold">
-                <Gamepad2 className="size-5" aria-hidden />
-              </span>
-              <div>
-                <span className="font-display text-6xl leading-none font-bold tracking-tight">10</span>
-                <span className="mt-2 block text-sm text-muted">use cases, from esports to AI work</span>
-              </div>
-            </div>
-          </div>
-
-          <ol className="flex flex-col">
-            {checks.map((c, i) => (
-              <li key={c.title} className="border-b border-border py-5 first:pt-1">
-                <p className="flex items-baseline gap-3 font-semibold">
-                  <span className="font-display text-xs tabular-nums text-highlight">{String(i + 1).padStart(2, "0")}</span>
-                  {c.title}
-                </p>
-                <p className="mt-1.5 pl-7 text-sm text-muted">{c.text}</p>
-              </li>
-            ))}
-          </ol>
         </div>
-      </section>
 
-      <Suspense fallback={<ReadyBuilds prices={null} />}>
-        <ReadyBuildsWithPrices />
-      </Suspense>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {REPORT.map(({ group, icon: Icon, items }, g) => (
+            <div key={group} className="rounded-3xl border border-border bg-surface p-5">
+              <div className="flex items-center justify-between gap-3 border-b-2 border-foreground pb-3">
+                <span className="flex items-center gap-2.5">
+                  <span className="grid size-8 place-items-center rounded-lg bg-navy text-gold">
+                    <Icon className="size-4" aria-hidden />
+                  </span>
+                  <span className="font-display font-bold">{group}</span>
+                </span>
+                <span className="text-xs whitespace-nowrap text-muted">{items.length} checks</span>
+              </div>
+              <ul className="mt-1">
+                {items.map(([title, text], i) => {
+                  const n = OFFSETS[g]! + i + 1;
+                  return (
+                    <li key={title} className="flex gap-3 border-b border-border py-2.5 last:border-0">
+                      <span className="pt-0.5 font-display text-[11px] text-highlight tabular-nums">{String(n).padStart(2, "0")}</span>
+                      <span className="min-w-0 flex-1 text-sm">
+                        <span className="font-semibold">{title}</span> <span className="text-muted">{text}</span>
+                      </span>
+                      <Check className="mt-0.5 size-4 shrink-0 text-ok" strokeWidth={2.5} aria-label="Checked" />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
-      <Suspense fallback={null}>
-        <GoogleReviews />
-      </Suspense>
-
-      <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-24 grid-cols-1 gap-10 px-4 pb-16 sm:pb-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
+function Faq() {
+  return (
+    <section id="faq" aria-labelledby="faq-title" className="mx-auto max-w-6xl scroll-mt-24 px-4 pb-16 sm:pb-24">
+      <SectionHead id="faq-title" label="Questions" meta={`${faqs.length} answers`} title="Questions," highlight="answered." />
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-12">
         <div className="flex flex-col">
-          <Eyebrow>FAQ</Eyebrow>
-          <h2 className="mt-3 font-display text-[clamp(30px,3.6vw,46px)] leading-[1.05] font-bold tracking-[-0.02em]">
-            Questions,
-            <br />
-            <span className="text-highlight">answered.</span>
-          </h2>
-          <p className="mt-4 max-w-xs text-sm text-muted">
+          <p className="max-w-xs text-sm text-muted">
             Still unsure about a part or a build? Message us, or call{" "}
             <a href={SITE.phone.href} className="font-medium whitespace-nowrap text-foreground underline-offset-2 hover:underline">
               {SITE.phone.display}
@@ -292,7 +313,7 @@ export default function HomePage() {
             </span>
           </a>
         </div>
-        <div className="border-t border-border">
+        <div className="border-t-2 border-foreground">
           {faqs.map((f) => (
             <details key={f.q} className="group border-b border-border">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-medium [&::-webkit-details-marker]:hidden">
@@ -303,39 +324,80 @@ export default function HomePage() {
             </details>
           ))}
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
 
-      <section>
-        <div className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#00234c_0%,#00183a_55%,#001229_100%)] px-6 py-20 text-center text-white sm:py-28">
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-[-0.18em] -z-10 font-display text-[19vw] leading-none font-extrabold tracking-[-0.06em] whitespace-nowrap text-white/[0.04] select-none"
-          >
-            PC BUILDER
-          </span>
-          <div
-            aria-hidden
-            className="absolute -top-40 left-1/2 -z-10 size-[520px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.16),transparent)]"
-          />
-          <span className="inline-block rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-gold uppercase ring-1 ring-gold/40">No sign-up needed</span>
-          <h2 className="mx-auto mt-6 max-w-2xl font-display text-[clamp(34px,4.6vw,60px)] leading-[1.03] font-bold tracking-[-0.025em]">
-            Your next PC,
-            <br />
-            <span className="text-gold">checked properly.</span>
+function SignOff() {
+  return (
+    <section className={`relative isolate overflow-hidden ${NAVY} px-5 py-20 text-white sm:py-24`}>
+      <div aria-hidden className="absolute -top-40 right-0 -z-10 size-[560px] rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.14),transparent)]" />
+      <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 lg:grid-cols-[1fr_auto]">
+        <div>
+          <p className="text-[11px] font-semibold tracking-[0.16em] text-gold uppercase">No sign-up needed</p>
+          <h2 className="mt-4 max-w-2xl font-display text-[clamp(34px,4.6vw,60px)] leading-[1.03] font-bold tracking-[-0.025em]">
+            Your next PC, <span className="text-gold">checked properly.</span>
           </h2>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <div className="mt-9 flex flex-wrap gap-3">
             <Link href="/beginner" className="btn-primary inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold">
               Build it for me <ArrowRight className="size-4" aria-hidden />
             </Link>
-            <Link
-              href="/advanced"
-              className="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-semibold ring-1 ring-white/15 transition-colors hover:bg-white/15"
-            >
+            <Link href="/advanced" className="inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold ring-1 ring-white/25 transition-colors hover:bg-white/10">
               Pick my own parts
             </Link>
           </div>
         </div>
-      </section>
-    </>
+
+        <div className="relative w-full max-w-sm rotate-[-1.5deg] rounded-2xl bg-white p-6 text-[#1c2433] shadow-[0_30px_70px_-25px_rgb(0_0_0/0.7)]">
+          <p className="text-[9px] font-bold tracking-[0.3em] text-navy">EVERY BUILD COMES WITH</p>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            {[
+              `${SITE.warrantyYears}-year warranty, with original invoices`,
+              "Parts opened in front of you, in store or on video",
+              "24–48 hour stress test before handover",
+              `See it at our ${SITE.store} store before you pay`,
+            ].map((t) => (
+              <li key={t} className="flex gap-2.5">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-navy" aria-hidden />
+                {t}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 flex items-end justify-between gap-4">
+            <div className="flex-1">
+              <div className="h-8 border-b border-dashed border-[#b8c0cf]" />
+              <p className="mt-1.5 text-[10px] tracking-[0.14em] text-[#5b6475] uppercase">Your signature</p>
+            </div>
+            <img src="/quotation/bee.png" alt="" aria-hidden className="size-12 opacity-80" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+};
+
+export default function HomePage() {
+  return (
+    <div className="doc-root">
+      <JsonLd data={faqSchema} />
+      <Hero />
+      <BeginOptions />
+      <CompatibilityReport />
+      <Suspense fallback={<ReadyBuilds prices={null} />}>
+        <ReadyBuildsWithPrices />
+      </Suspense>
+      <Suspense fallback={null}>
+        <GoogleReviews />
+      </Suspense>
+      <Faq />
+      <SignOff />
+    </div>
   );
 }
