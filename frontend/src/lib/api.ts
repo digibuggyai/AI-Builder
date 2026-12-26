@@ -1,4 +1,4 @@
-import type { Issue, Selection, Suggestions, UseCaseId, Category } from "@pcb/shared";
+import type { Issue, Selection, UseCaseId, Category } from "@pcb/shared";
 
 const BROWSER_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -45,12 +45,6 @@ export type ImportResponse = { selection: Selection; matched: number; unmatched:
 
 export function requestImport(body: { text: string } | { imageBase64: string; mediaType: "image/jpeg" }) {
   return post<ImportResponse>("/import", body, 60_000);
-}
-
-export type Platform = "Intel" | "AMD";
-
-export function requestSuggestions(category: Category, useCase: UseCaseId, budgetRupees: number, build: Selection, cpuBrand?: Platform | null) {
-  return post<Suggestions>("/suggestions", { category, useCase, budgetRupees, build, cpuBrand: cpuBrand ?? undefined });
 }
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };

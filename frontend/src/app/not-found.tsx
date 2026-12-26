@@ -11,7 +11,6 @@ export const metadata: Metadata = {
 
 const MODES = [
   { href: "/beginner", label: "Beginner", text: "Tell us your use and budget" },
-  { href: "/pro", label: "Pro", text: "Our pick at every step" },
   { href: "/advanced", label: "Advanced", text: "Choose every part yourself" },
 ];
 
@@ -47,7 +46,7 @@ export default function NotFound() {
         </a>
       </div>
 
-      <ul className="mt-14 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <ul className="mt-14 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {MODES.map((m) => (
           <li key={m.href}>
             <Link

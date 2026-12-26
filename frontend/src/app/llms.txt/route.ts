@@ -22,9 +22,8 @@ Digibuggy AI PC Builder (also called the Digibuggy PC Builder) is a free AI PC b
 - Every build is checked for CPU socket, memory type, cooler fit and heat, GPU and radiator clearance, board size and power supply headroom.
 
 ## Pages
-- [Home](${SITE.url}/): what the builder checks, the three ways to build, questions and answers.
+- [Home](${SITE.url}/): what the builder checks, the ways to build, questions and answers.
 - [Beginner](${SITE.url}/beginner): pick a use (gaming, streaming, video editing, 3D, AI, coding, office) and a budget; get a complete compatible build.
-- [Pro](${SITE.url}/pro): build part by part with a recommended pick and the reason at each step.
 - [Advanced](${SITE.url}/advanced): choose every part with filters for brand, socket, chipset, memory and price, or import an existing quote.
 - [PC builds](${SITE.url}/builds): tested builds by use and budget.
 

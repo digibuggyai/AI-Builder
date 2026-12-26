@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
         destination: "https://aipcbuilder.digibuggy.com/:path*",
         permanent: true,
       },
+      { source: "/pro", destination: "/beginner", permanent: true },
     ];
   },
   partialPrefetching: true,

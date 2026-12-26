@@ -75,7 +75,7 @@ const faqs = [
   },
   {
     q: "Which mode should I pick?",
-    a: "Beginner if it's your first PC or you just want a build that works. Pro if you know the basics and want help choosing each part. Advanced if you already know what you want.",
+    a: "Beginner if it's your first PC or you just want a build that works: tell us your use and budget, and we pick every part. Advanced if you want to choose or change each part yourself, with every part checked as you go.",
   },
   {
     q: "What exactly is checked?",

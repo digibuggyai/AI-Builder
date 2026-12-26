@@ -10,7 +10,6 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 const NAV = [
   { href: "/beginner", label: "Beginner", hint: "Tell us your use and budget" },
-  { href: "/pro", label: "Pro", hint: "Our pick at every step" },
   { href: "/advanced", label: "Advanced", hint: "Choose every part yourself" },
 ];
 

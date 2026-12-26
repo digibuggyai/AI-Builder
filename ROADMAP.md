@@ -124,7 +124,7 @@ Everything is deployed on **Railway**, as separate services in one Railway proje
 
 - [ ] Use-case profiles (esports, AAA, streaming, creation, AI/ML, office) with minimum specs
 - [ ] Budget split across categories, plus a scoring function that picks the best compatible combination
-- [ ] Pro mode: the 8-step wizard with a recommendation at each step
+- [x] Pro mode: removed on 26 Dec 2026. Beginner and Advanced cover it.
 - [ ] Beginner mode: about 5 plain-language questions → a complete build
 - **You learn:** algorithms, scoring and ranking, multi-step forms, URL state
 - **Done when:** "₹80,000, 1440p gaming" produces a sensible, compatible build every time

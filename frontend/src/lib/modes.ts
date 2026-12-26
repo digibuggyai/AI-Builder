@@ -8,14 +8,6 @@ export const MODES = [
     time: "About 1 minute",
   },
   {
-    href: "/pro",
-    step: "Pro",
-    title: "Guided build",
-    text: "Go part by part, with our pick and the reason at every step.",
-    points: ["Intel or AMD", "Budget range", "Our pick and why"],
-    time: "About 5 minutes",
-  },
-  {
     href: "/advanced",
     step: "Advanced",
     title: "Full control",

@@ -4,7 +4,7 @@ import { MODES } from "@/lib/modes";
 
 export function HeroModes() {
   return (
-    <nav aria-label="Ways to build" className="mt-8 grid max-w-xl gap-2 sm:grid-cols-3">
+    <nav aria-label="Ways to build" className="mt-8 grid max-w-md gap-2 sm:grid-cols-2">
       {MODES.map((m, i) => (
         <Link
           key={m.href}
@@ -37,7 +37,7 @@ export function HeroModes() {
 
 export function ModeGrid() {
   return (
-    <div className="grid gap-3 rounded-[28px] bg-surface-2 p-3 lg:grid-cols-3">
+    <div className="grid gap-3 rounded-[28px] bg-surface-2 p-3 md:grid-cols-2">
       {MODES.map((m, i) => {
         const dark = i === 1;
         return (

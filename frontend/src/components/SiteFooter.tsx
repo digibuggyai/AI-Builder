@@ -11,7 +11,6 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Build",
     links: [
       { label: "Beginner", href: "/beginner" },
-      { label: "Pro", href: "/pro" },
       { label: "Advanced", href: "/advanced" },
       { label: "Import a build list", href: "/advanced#import" },
       { label: "Gaming PC builds", href: "/builds/gaming-pc" },

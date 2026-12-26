@@ -18,7 +18,7 @@ buildRoutes.post("/builds/check", async (c) => {
 });
 
 const saveBody = z.object({
-  mode: z.enum(["beginner", "pro", "advanced"]),
+  mode: z.enum(["beginner", "advanced"]),
   useCase: useCase.optional(),
   budgetRupees: budget.optional(),
   parts: selection,
