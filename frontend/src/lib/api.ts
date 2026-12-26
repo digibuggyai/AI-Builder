@@ -1,4 +1,4 @@
-import type { Issue, Selection, UseCaseId, Category } from "@pcb/shared";
+import type { Issue, RecommendOptions, Selection, UseCaseId, Category } from "@pcb/shared";
 
 const BROWSER_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -20,8 +20,8 @@ export type RecommendResponse =
   | { ok: true; useCase: UseCaseId; budgetRupees: number; totalRupees: number; parts: Selection; issues: Issue[] }
   | { ok: false; reason: string; cheapestRupees: number | null };
 
-export function requestRecommendation(useCase: UseCaseId, budgetRupees: number) {
-  return post<RecommendResponse>("/recommend", { useCase, budgetRupees });
+export function requestRecommendation(useCase: UseCaseId, budgetRupees: number, options: RecommendOptions = {}) {
+  return post<RecommendResponse>("/recommend", { useCase, budgetRupees, ...options });
 }
 
 export type QuoteRequest = {

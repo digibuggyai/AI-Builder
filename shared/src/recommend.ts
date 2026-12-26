@@ -2,7 +2,7 @@ import { brandFactor, brandRank } from "./brands";
 import { checkBuild, problemsIfChosen } from "./check";
 import { USE_CASES, type UseCase, type UseCaseId } from "./profiles";
 import { cpuScore, gpuScore } from "./scores";
-import type { Build, Catalog, Category, Cooler, Cpu, Gpu, Issue, Motherboard, PartByCategory, Psu, Ram, Storage } from "./types";
+import type { Build, Catalog, Category, Cooler, Cpu, Gpu, Issue, Monitor, Motherboard, PartByCategory, Psu, Ram, Storage } from "./types";
 
 type AnyPart = PartByCategory[Category];
 
@@ -146,33 +146,85 @@ function fitBudget(catalog: Catalog, pair: Pair, useCase: UseCase, prebook: bool
   return result?.build ?? null;
 }
 
+export const PLATFORMS = ["Intel", "AMD"] as const;
+export type Platform = (typeof PLATFORMS)[number];
+
+export type RecommendOptions = { platform?: Platform | null; monitor?: boolean };
+
+type MonitorNeed = { minWidth: number; minHz: number; share: number; fast: boolean };
+
+const MONITOR_NEEDS: Record<UseCaseId, MonitorNeed> = {
+  esports: { minWidth: 1920, minHz: 144, share: 0.12, fast: true },
+  "gaming-1080p": { minWidth: 1920, minHz: 144, share: 0.12, fast: true },
+  "gaming-1440p": { minWidth: 2560, minHz: 144, share: 0.13, fast: true },
+  "gaming-4k": { minWidth: 3840, minHz: 60, share: 0.15, fast: true },
+  streaming: { minWidth: 1920, minHz: 144, share: 0.12, fast: true },
+  "video-editing": { minWidth: 2560, minHz: 60, share: 0.13, fast: false },
+  "3d-design": { minWidth: 2560, minHz: 60, share: 0.13, fast: false },
+  "ai-ml": { minWidth: 2560, minHz: 60, share: 0.1, fast: false },
+  coding: { minWidth: 1920, minHz: 60, share: 0.1, fast: false },
+  office: { minWidth: 1920, minHz: 60, share: 0.08, fast: false },
+};
+
+function monitorScore(m: Monitor, need: MonitorNeed): number {
+  const hz = m.refreshHz ?? 60;
+  const width = m.widthPx ?? 0;
+  const goodPanel = m.panel === "IPS" || m.panel === "OLED" ? 1 : 0;
+  return need.fast ? hz * 2 + width / 40 + goodPanel * 20 : width / 10 + goodPanel * 80 + hz / 4;
+}
+
+export function pickMonitor(catalog: Catalog, useCaseId: UseCaseId, budgetRupees: number): Monitor | undefined {
+  const need = MONITOR_NEEDS[useCaseId];
+  for (const prebook of [false, true]) {
+    const pool = buyable(catalog.monitor ?? [], prebook);
+    if (pool.length === 0) continue;
+    const suits = pool.filter((m) => (m.widthPx ?? 0) >= need.minWidth && (m.refreshHz ?? 60) >= need.minHz);
+    const cap = budgetRupees * need.share;
+    const affordable = suits.filter((m) => m.priceRupees! <= cap);
+    if (affordable.length > 0) {
+      return affordable.sort((a, b) => monitorScore(b, need) - monitorScore(a, need) || a.priceRupees! - b.priceRupees!)[0];
+    }
+    const fallback = suits.length > 0 ? suits : pool;
+    return [...fallback].sort((a, b) => a.priceRupees! - b.priceRupees!)[0];
+  }
+  return undefined;
+}
+
 export type Recommendation =
   | { ok: true; useCase: UseCaseId; budgetRupees: number; build: Build; totalRupees: number; issues: Issue[] }
   | { ok: false; reason: string; cheapestRupees: number | null };
 
-export function recommendBuild(catalog: Catalog, useCaseId: UseCaseId, budgetRupees: number): Recommendation {
+export function recommendBuild(catalog: Catalog, useCaseId: UseCaseId, budgetRupees: number, options: RecommendOptions = {}): Recommendation {
   const useCase = USE_CASES[useCaseId];
+  const platform = options.platform ?? null;
+  const parts = platform ? { ...catalog, cpu: catalog.cpu.filter((c) => c.brand === platform) } : catalog;
+  const monitor = options.monitor ? pickMonitor(catalog, useCaseId, budgetRupees) : undefined;
+  const extra = monitor?.priceRupees ?? 0;
+  const pcBudget = budgetRupees - extra;
+  const withMonitor = (build: Build): Build => (monitor ? { ...build, monitor } : build);
 
   for (const prebook of [false, true]) {
-    const withinBudget = rankedPairs(catalog, useCase, prebook)
-      .filter((p) => p.price < budgetRupees)
+    const withinBudget = rankedPairs(parts, useCase, prebook)
+      .filter((p) => p.price < pcBudget)
       .sort((a, b) => b.score - a.score || a.price - b.price);
 
     for (const pair of withinBudget.slice(0, MAX_ATTEMPTS)) {
-      const build = fitBudget(catalog, pair, useCase, prebook, budgetRupees);
-      if (build) {
+      const found = fitBudget(parts, pair, useCase, prebook, pcBudget);
+      if (found) {
+        const build = withMonitor(found);
         return { ok: true, useCase: useCaseId, budgetRupees, build, totalRupees: totalRupees(build), issues: checkBuild(build) };
       }
     }
   }
 
   let cheapest: number | null = null;
-  for (const pair of rankedPairs(catalog, useCase, true).sort((a, b) => a.price - b.price).slice(0, 60)) {
-    const build = tryPair(catalog, pair, useCase, true, NO_BRANDS)?.build;
-    if (build) cheapest = Math.min(cheapest ?? Infinity, totalRupees(build));
+  for (const pair of rankedPairs(parts, useCase, true).sort((a, b) => a.price - b.price).slice(0, 60)) {
+    const build = tryPair(parts, pair, useCase, true, NO_BRANDS)?.build;
+    if (build) cheapest = Math.min(cheapest ?? Infinity, totalRupees(build) + extra);
   }
 
+  const what = `${platform ? `${platform} ` : ""}${useCase.label.toLowerCase()} PC${monitor ? " with a monitor" : ""}`;
   return cheapest == null
-    ? { ok: false, reason: `There aren't enough parts in stock to build a ${useCase.label.toLowerCase()} PC right now.`, cheapestRupees: null }
-    : { ok: false, reason: `The cheapest ${useCase.label.toLowerCase()} build we can make right now costs ${rupees(cheapest)}.`, cheapestRupees: cheapest };
+    ? { ok: false, reason: `There aren't enough parts in stock to build ${/^[aeiouAEIO]/.test(what) ? "an" : "a"} ${what} right now.`, cheapestRupees: null }
+    : { ok: false, reason: `The cheapest ${what} we can make right now costs ${rupees(cheapest)}.`, cheapestRupees: cheapest };
 }

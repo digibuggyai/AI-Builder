@@ -1,12 +1,17 @@
-import { recommendBuild, resolveSelection, toSelection } from "@pcb/shared";
+import { PLATFORMS, recommendBuild, toSelection } from "@pcb/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { getCatalog } from "../context";
-import { budget, category, selection, useCase } from "../schemas";
+import { budget, useCase } from "../schemas";
 
 export const recommendRoutes = new Hono();
 
-const recommendBody = z.object({ useCase, budgetRupees: budget });
+const recommendBody = z.object({
+  useCase,
+  budgetRupees: budget,
+  platform: z.enum(PLATFORMS).nullish(),
+  monitor: z.boolean().optional(),
+});
 
 recommendRoutes.post("/recommend", async (c) => {
   const parsed = recommendBody.safeParse(await c.req.json().catch(() => null));
@@ -14,7 +19,8 @@ recommendRoutes.post("/recommend", async (c) => {
     return c.json({ error: 'Send JSON like { "useCase": "gaming-1080p", "budgetRupees": 150000 }' }, 400);
   }
 
-  const result = recommendBuild(await getCatalog(), parsed.data.useCase, parsed.data.budgetRupees);
+  const { useCase: use, budgetRupees, platform, monitor } = parsed.data;
+  const result = recommendBuild(await getCatalog(), use, budgetRupees, { platform, monitor });
   if (!result.ok) return c.json(result);
 
   return c.json({

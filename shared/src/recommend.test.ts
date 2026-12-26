@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { brandRank } from "./brands";
-import { recommendBuild } from "./recommend";
+import { pickMonitor, recommendBuild } from "./recommend";
 import { cpuScore, gpuScore } from "./scores";
-import type { Case, Catalog, Cooler, Cpu, Gpu, Motherboard, PartBase, Psu, Ram, Storage } from "./types";
+import type { Case, Catalog, Cooler, Cpu, Gpu, Monitor, Motherboard, PartBase, Psu, Ram, Storage } from "./types";
 
 let nextId = 1;
 const base = (slug: string, priceRupees: number): PartBase => ({
@@ -116,6 +116,17 @@ const pcCase = (slug: string, price: number, o: Partial<Case>): Case => ({
   ...o,
 });
 
+const screen = (slug: string, price: number, o: Partial<Monitor>): Monitor => ({
+  ...base(slug, price),
+  sizeInch: "27",
+  widthPx: 1920,
+  heightPx: 1080,
+  refreshHz: 75,
+  panel: "IPS",
+  responseMs: "1",
+  ...o,
+});
+
 const shop: Catalog = {
   cpu: [
     cpu("ryzen-5-7600", 18000, { name: "Ryzen 5 7600" }),
@@ -224,5 +235,47 @@ describe("brand priority", () => {
     if (!roomy.ok) return;
     const tight = recommendBuild(catalog, "gaming-1080p", roomy.totalRupees - 500);
     expect(tight.ok && tight.build.cooler?.slug).toBe("deepcool-air");
+  });
+});
+
+describe("processor and monitor choices", () => {
+  it("builds on the processor brand the customer asked for", () => {
+    const intel = recommendBuild(shop, "gaming-1080p", 110000, { platform: "Intel" });
+    expect(intel.ok && intel.build.cpu?.brand).toBe("Intel");
+    expect(intel.ok && intel.build.motherboard?.socket).toBe("LGA1700");
+    const amd = recommendBuild(shop, "gaming-1080p", 110000, { platform: "AMD" });
+    expect(amd.ok && amd.build.cpu?.brand).toBe("AMD");
+  });
+
+  it("says which brand is missing when it can't build one", () => {
+    const result = recommendBuild({ ...shop, cpu: shop.cpu.filter((c) => c.brand === "AMD") }, "gaming-1080p", 110000, { platform: "Intel" });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toContain("Intel");
+  });
+
+  it("adds a monitor that suits the use and keeps the whole thing inside the budget", () => {
+    const catalog = {
+      ...shop,
+      monitor: [
+        screen("fhd-75", 7000, {}),
+        screen("fhd-180", 11000, { refreshHz: 180 }),
+        screen("qhd-165", 19000, { widthPx: 2560, heightPx: 1440, refreshHz: 165 }),
+      ],
+    };
+    expect(pickMonitor(catalog, "gaming-1080p", 120000)?.slug).toBe("fhd-180");
+    expect(pickMonitor(catalog, "gaming-1440p", 200000)?.slug).toBe("qhd-165");
+    expect(pickMonitor(catalog, "office", 90000)?.slug).toBe("fhd-75");
+    const result = recommendBuild(catalog, "gaming-1080p", 120000, { monitor: true });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.build.monitor?.slug).toBe("fhd-180");
+    expect(result.totalRupees).toBeLessThanOrEqual(120000);
+  });
+
+  it("still builds the PC when there are no monitors to offer", () => {
+    const result = recommendBuild(shop, "gaming-1080p", 110000, { monitor: true });
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.build.monitor).toBeUndefined();
   });
 });

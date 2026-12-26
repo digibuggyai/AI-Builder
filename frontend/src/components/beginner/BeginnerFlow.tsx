@@ -13,6 +13,8 @@ import {
   type Category,
   type Issue,
   type PartBase,
+  type Platform,
+  type RecommendOptions,
   type UseCaseId,
 } from "@pcb/shared";
 import { ArrowLeft, ArrowRight, Check, Download, Link2, RotateCcw, SlidersHorizontal } from "lucide-react";
@@ -21,13 +23,15 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BudgetInput } from "@/components/BudgetInput";
 import { BudgetOptions, NoBuild } from "@/components/beginner/BudgetOptions";
+import { ReadyPicks } from "@/components/beginner/ReadyPicks";
 import { BuildList } from "@/components/BuildList";
 import { PartPicker } from "@/components/builder/PartPicker";
 import { BuildStage } from "@/components/stage/BuildStage";
 import { UseCasePicker } from "@/components/UseCasePicker";
 import { requestRecommendation } from "@/lib/api";
 import { CATEGORY_META, formatINR, priceSummary, quotePath } from "@/lib/parts";
-import { SITE } from "@/lib/site";
+import type { ReadyPrices } from "@/lib/prebuilds";
+import { openWhatsApp, SITE } from "@/lib/site";
 import { copyText, toast } from "@/lib/toast";
 import { BUDGET_MAX, BUDGET_MIN, DEFAULT_BUDGET } from "@/lib/use-cases";
 import { BuildDecision } from "@/components/BuildDecision";
@@ -53,26 +57,103 @@ function notesFor(build: Build, useCase: UseCaseId): Partial<Record<Category, st
   if (build.cpu) notes.cpu = build.gpu ? "Strong enough to keep up with the graphics card." : "Has graphics built in, so you don't need a graphics card.";
   if (build.ram) notes.ram = `${build.ram.capacityGb} GB is right for ${label}.`;
   if (build.psu) notes.psu = "Leaves room to spare, so it runs cool and quiet.";
+  const m = build.monitor;
+  if (m) {
+    const spec = [m.widthPx && m.heightPx ? `${m.widthPx}×${m.heightPx}` : null, m.refreshHz ? `${m.refreshHz} Hz` : null].filter(Boolean).join(" at ");
+    notes.monitor = spec ? `${spec}, picked for ${label}.` : `Picked for ${label}.`;
+  }
   return notes;
 }
 
-export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
+const PLATFORM_PARAM: Record<string, Platform> = { intel: "Intel", amd: "AMD" };
+
+const PLATFORM_HINT: Record<Platform | "any", string> = {
+  any: "We pick whichever gives you more speed for the money today.",
+  Intel: "Intel Core processors on Intel motherboards.",
+  AMD: "AMD Ryzen processors on AMD motherboards.",
+};
+
+const CHOICE =
+  "rounded-xl border-2 px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const choiceState = (on: boolean) => (on ? "border-accent bg-accent-tint text-foreground" : "border-border text-muted hover:border-border-strong hover:text-foreground");
+
+function Choices({
+  platform,
+  monitor,
+  monitorsListed,
+  useCase,
+  onPlatform,
+  onMonitor,
+}: {
+  platform: Platform | null;
+  monitor: boolean;
+  monitorsListed: boolean;
+  useCase: UseCaseId;
+  onPlatform: (p: Platform | null) => void;
+  onMonitor: (on: boolean) => void;
+}) {
+  const label = USE_CASES[useCase].label.toLowerCase();
+  return (
+    <div className="mt-4 grid grid-cols-1 gap-5 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+      <fieldset>
+        <legend className="text-sm font-semibold">Processor brand</legend>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {([null, "Intel", "AMD"] as const).map((p) => (
+            <button key={p ?? "any"} type="button" aria-pressed={platform === p} onClick={() => onPlatform(p)} className={`${CHOICE} ${choiceState(platform === p)}`}>
+              {p ?? "Any"}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-xs text-muted">{PLATFORM_HINT[platform ?? "any"]}</p>
+      </fieldset>
+      <fieldset>
+        <legend className="text-sm font-semibold">
+          Monitor <span className="font-normal text-muted">(optional)</span>
+        </legend>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button type="button" aria-pressed={!monitor} onClick={() => onMonitor(false)} className={`${CHOICE} ${choiceState(!monitor)}`}>
+            Just the PC
+          </button>
+          <button type="button" aria-pressed={monitor} onClick={() => onMonitor(true)} className={`${CHOICE} ${choiceState(monitor)}`}>
+            Add a monitor
+          </button>
+        </div>
+        <p className="mt-1.5 text-xs text-muted">
+          {!monitor
+            ? "Already have a monitor? Leave this as it is."
+            : monitorsListed
+              ? `Your budget now covers the PC and a monitor that suits ${label}.`
+              : "Monitors aren't on our live price list yet. We'll build the PC to your budget and add a monitor to your quote when you message us."}
+        </p>
+      </fieldset>
+    </div>
+  );
+}
+
+export function BeginnerFlow({ catalog, readyPrices }: { catalog: Catalog; readyPrices: ReadyPrices | null }) {
   const params = useSearchParams();
   const fromUrl = USE_CASE_IDS.find((id) => id === params.get("use")) ?? null;
   const budgetFromUrl = Number(params.get("budget"));
+  const monitorsListed = catalog.monitor.some((m) => m.priceRupees != null);
 
   const [useCase, setUseCase] = useState<UseCaseId | null>(fromUrl);
   const [budget, setBudget] = useState(clamp(budgetFromUrl || (fromUrl ? DEFAULT_BUDGET[fromUrl] : 125_000)));
   const [step, setStep] = useState<Step>(fromUrl && budgetFromUrl ? "result" : "use");
+  const [platform, setPlatform] = useState<Platform | null>(PLATFORM_PARAM[params.get("cpu") ?? ""] ?? null);
+  const [monitor, setMonitor] = useState(params.get("monitor") === "1");
   const [result, setResult] = useState<Result>({ status: "idle" });
   const started = useRef(false);
+  const choice: RecommendOptions = { platform, monitor };
 
-  async function run(use: UseCaseId, rupees: number) {
+  async function run(use: UseCaseId, rupees: number, options: RecommendOptions = choice) {
     setStep("result");
     setResult({ status: "loading" });
-    window.history.replaceState(null, "", `?use=${use}&budget=${rupees}`);
+    const query = new URLSearchParams({ use, budget: String(rupees) });
+    if (options.platform) query.set("cpu", options.platform.toLowerCase());
+    if (options.monitor) query.set("monitor", "1");
+    window.history.replaceState(null, "", `?${query}`);
     try {
-      const res = await requestRecommendation(use, rupees);
+      const res = await requestRecommendation(use, rupees, options);
       if (!res.ok) {
         setResult({ status: "none", reason: res.reason, cheapest: res.cheapestRupees });
         return;
@@ -144,15 +225,25 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
         <section key="budget" className="step-in mx-auto mt-8 max-w-2xl sm:mt-10">
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">How much do you <em>want to spend?</em></h1>
           <p className="mt-2 text-muted">
-            For a {USE_CASES[useCase].label.toLowerCase()} PC. Just the PC: monitor, keyboard and mouse aren&apos;t included.
+            For a {USE_CASES[useCase].label.toLowerCase()} PC.{" "}
+            {monitor && monitorsListed ? "The PC and a monitor. Keyboard and mouse aren't included." : "Just the PC: keyboard and mouse aren't included."}
           </p>
           <div className="mt-8 rounded-2xl glass glow border blobs card-hover p-5 sm:mt-10 sm:p-8">
             <BudgetInput value={budget} onChange={setBudget} />
           </div>
+          <Choices
+            platform={platform}
+            monitor={monitor}
+            monitorsListed={monitorsListed}
+            useCase={useCase}
+            onPlatform={setPlatform}
+            onMonitor={setMonitor}
+          />
           <div className="mt-8">
             <BudgetOptions
               catalog={catalog}
               useCase={useCase}
+              choice={choice}
               onPick={(b) => {
                 setBudget(b);
                 void run(useCase, b);
@@ -167,6 +258,7 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
               Build my PC <ArrowRight className="size-4" aria-hidden />
             </button>
           </div>
+          <ReadyPicks prices={readyPrices} useCase={useCase} platform={platform} budget={budget} className="mt-14 border-t border-border pt-8" />
         </section>
       )}
 
@@ -199,17 +291,25 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
               </button>
             </div>
           ) : result.status === "none" ? (
-            <NoBuild
-              catalog={catalog}
-              useCase={useCase}
-              budget={budget}
-              reason={result.reason}
-              onPick={(b) => {
-                setBudget(b);
-                void run(useCase, b);
-              }}
-              onChangeBudget={() => setStep("budget")}
-            />
+            <>
+              <NoBuild
+                catalog={catalog}
+                useCase={useCase}
+                budget={budget}
+                reason={result.reason}
+                choice={choice}
+                onPick={(b) => {
+                  setBudget(b);
+                  void run(useCase, b);
+                }}
+                onChangeBudget={() => setStep("budget")}
+                onAnyPlatform={() => {
+                  setPlatform(null);
+                  void run(useCase, budget, { platform: null, monitor });
+                }}
+              />
+              <ReadyPicks prices={readyPrices} useCase={useCase} platform={platform} budget={budget} className="mx-auto mt-12 max-w-xl" />
+            </>
           ) : (
             <BeginnerResult
               key={JSON.stringify(toSelection(result.build))}
@@ -219,6 +319,9 @@ export function BeginnerFlow({ catalog }: { catalog: Catalog }) {
               total={result.total}
               budget={budget}
               useCase={useCase}
+              platform={platform}
+              monitorWanted={monitor}
+              readyPrices={readyPrices}
               onCopy={copyLink}
               onRestart={restart}
               onChangeBudget={() => setStep("budget")}
@@ -237,6 +340,9 @@ function BeginnerResult({
   total: suggestedTotal,
   budget,
   useCase,
+  platform,
+  monitorWanted,
+  readyPrices,
   onCopy,
   onRestart,
   onChangeBudget,
@@ -247,6 +353,9 @@ function BeginnerResult({
   total: number;
   budget: number;
   useCase: UseCaseId;
+  platform: Platform | null;
+  monitorWanted: boolean;
+  readyPrices: ReadyPrices | null;
   onCopy: () => void;
   onRestart: () => void;
   onChangeBudget: () => void;
@@ -265,6 +374,14 @@ function BeginnerResult({
   const left = budget - total;
   const notes = Object.fromEntries(Object.entries(notesFor(build, useCase)).filter(([c]) => !changed.includes(c as Category)));
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const label = USE_CASES[useCase].label.toLowerCase();
+  const monitorToQuote = monitorWanted && !build.monitor;
+
+  function askForMonitor() {
+    openWhatsApp(
+      `Hi Digibuggy, I'm getting a ${label} PC from your AI builder (${formatINR(grand)}). Can you suggest a monitor for it and add it to my quote?\n\n${window.location.href}`,
+    );
+  }
 
   function choose(category: Category, slug: string) {
     const part = (catalog[category] as PartBase[]).find((p) => p.slug === slug);
@@ -285,10 +402,10 @@ function BeginnerResult({
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="tabular-nums text-sm text-muted">
-            {USE_CASES[useCase].label} · budget {formatINR(budget)}
+            {[USE_CASES[useCase].label, platform, build.monitor ? "with monitor" : null, `budget ${formatINR(budget)}`].filter(Boolean).join(" · ")}
           </p>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight sm:text-5xl">
-            Your PC comes to <span className="tabular-nums">{formatINR(total)}</span>
+            {build.monitor ? "Your PC and monitor come to" : "Your PC comes to"} <span className="tabular-nums">{formatINR(total)}</span>
           </h1>
           <p className={`mt-2 ${left >= 0 ? "text-ok" : "text-warn"}`}>
             {left >= 0 ? `${formatINR(left)} under budget` : `${formatINR(-left)} over budget`}
@@ -329,6 +446,20 @@ function BeginnerResult({
             )}
           </div>
           <BuildList build={build} issues={issues} notes={notes} onChange={setPicking} />
+
+          {monitorToQuote && (
+            <div className="mt-3 flex flex-col gap-3 rounded-xl border border-dashed border-border-strong bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">Monitor</p>
+                <p className="mt-0.5 text-sm text-muted">
+                  Not on our live price list yet. Message us and we&apos;ll add one that suits {label} to your quote.
+                </p>
+              </div>
+              <button type="button" onClick={askForMonitor} className="btn-secondary shrink-0 rounded-xl px-4 py-2 text-sm font-semibold">
+                Ask about a monitor
+              </button>
+            </div>
+          )}
 
           <div className="mt-3 overflow-hidden rounded-xl border border-border bg-surface">
             <dl className="divide-y divide-border text-sm">
@@ -372,6 +503,8 @@ function BeginnerResult({
           </div>
         </aside>
       </div>
+
+      <ReadyPicks prices={readyPrices} useCase={useCase} platform={platform} budget={budget} wide className="mt-14" />
 
       <PartPicker category={picking} catalog={catalog} build={build} onSelect={choose} onClose={() => setPicking(null)} />
     </>
