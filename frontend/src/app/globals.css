@@ -590,7 +590,70 @@ em {
   30% { opacity: 1; transform: translateY(-1.5px); }
 }
 
+.bot * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.bot-head {
+  animation: bot-bob 2.6s ease-in-out infinite;
+}
+.bot-eye {
+  animation: bot-boot 600ms steps(3, end) 1.4s both, bot-blink 4.2s ease-in-out 2s infinite;
+}
+.bot-eyes {
+  animation: bot-scan 4.2s ease-in-out 2s infinite;
+}
+.bot-light {
+  animation: bot-light 1.6s ease-in-out infinite;
+}
+.bot-mouth {
+  animation: bot-talk 1.6s steps(2, jump-none) 2s infinite;
+}
+.bot-signal {
+  opacity: 0;
+  transform-origin: 50% 100%;
+  animation: bot-signal 1.8s ease-out 1.6s infinite;
+}
+.chat-launcher:hover .bot-eyes {
+  animation: none;
+  transform: translateY(-0.6px) scale(1.12);
+}
+
+@keyframes bot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.8px); }
+}
+@keyframes bot-boot {
+  from { transform: scaleY(0); opacity: 0.2; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes bot-blink {
+  0%, 44%, 50%, 92%, 100% { transform: scaleY(1); }
+  47%, 95% { transform: scaleY(0.12); }
+}
+@keyframes bot-scan {
+  0%, 18%, 100% { translate: 0 0; }
+  26%, 40% { translate: -1.4px 0; }
+  56%, 70% { translate: 1.4px 0; }
+  80% { translate: 0 0; }
+}
+@keyframes bot-light {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes bot-talk {
+  0%, 100% { transform: scaleX(1) scaleY(1); }
+  50% { transform: scaleX(0.6) scaleY(1.7); }
+}
+@keyframes bot-signal {
+  0% { opacity: 0; transform: translateY(1.5px) scale(0.6); }
+  30% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-1.5px) scale(1.25); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .bot *, .bot-eye, .bot-eyes, .bot-head, .bot-light, .bot-mouth, .bot-signal { animation: none; }
+  .bot-signal { opacity: 0; }
   .chat-launcher, .chat-launcher::before, .chat-launcher::after, .chat-dot { animation: none; }
   .chat-label { transition: none; }
 }

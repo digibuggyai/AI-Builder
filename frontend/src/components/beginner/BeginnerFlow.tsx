@@ -34,7 +34,7 @@ import type { ReadyPrices } from "@/lib/prebuilds";
 import { openWhatsApp, SITE } from "@/lib/site";
 import { copyText, toast } from "@/lib/toast";
 import { BUDGET_MAX, BUDGET_MIN, DEFAULT_BUDGET } from "@/lib/use-cases";
-import { BuildDecision } from "@/components/BuildDecision";
+import { ReadyToBuild } from "@/components/BuildDecision";
 
 type Step = "use" | "budget" | "result";
 
@@ -416,8 +416,7 @@ function BeginnerResult({
         </div>
       </div>
 
-      <BuildDecision build={build} partsTotal={total} className="mt-6" />
-      <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+      <div className="mt-6 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
         <Link href={advancedHref} className={ACTION}>
           <SlidersHorizontal className="size-4 text-accent" aria-hidden />
           <span className="sm:hidden">Customize</span>
@@ -481,6 +480,8 @@ function BeginnerResult({
               {SITE.warrantyYears}-year warranty · Digibuggy, {SITE.store} · {SITE.phone.display} · Prices as of {today}
             </p>
           </div>
+
+          <ReadyToBuild build={build} partsTotal={total} fits={errors.length === 0} className="mt-6" />
         </div>
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:self-start">
           <BuildStage build={build} issues={issues} />

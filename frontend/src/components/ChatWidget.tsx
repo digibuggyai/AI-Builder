@@ -89,18 +89,23 @@ function BuildCard({ build }: { build: ChatBuild }) {
 
 const LABELS = ["Ask about your PC", "Need a build?", "Check a price"];
 
-function TypingIcon() {
+function RobotIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden>
-      <path
-        d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.2c-.5.4-1.3 0-1.3-.6V17A2.5 2.5 0 0 1 4 14.5z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      {[8.5, 12, 15.5].map((cx, i) => (
-        <circle key={cx} cx={cx} cy="10.6" r="1.25" fill="currentColor" className="chat-dot" style={{ animationDelay: `${i * 160}ms` }} />
-      ))}
+    <svg viewBox="0 0 24 24" className="bot size-[22px]" fill="none" aria-hidden>
+      <path d="M8.4 2.6a5 5 0 0 1 7.2 0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" className="bot-signal" />
+      <path d="M8.4 2.6a5 5 0 0 1 7.2 0" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" className="bot-signal" style={{ animationDelay: "0.9s" }} />
+      <g className="bot-head">
+        <line x1="12" y1="4.4" x2="12" y2="6.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="12" cy="4" r="1.4" fill="currentColor" className="bot-light" />
+        <rect x="4.6" y="6.4" width="14.8" height="12" rx="4" stroke="currentColor" strokeWidth="1.9" />
+        <rect x="2.4" y="10.2" width="2" height="4.4" rx="1" fill="currentColor" />
+        <rect x="19.6" y="10.2" width="2" height="4.4" rx="1" fill="currentColor" />
+        <g className="bot-eyes">
+          <circle cx="9.4" cy="11.6" r="1.55" fill="currentColor" className="bot-eye" />
+          <circle cx="14.6" cy="11.6" r="1.55" fill="currentColor" className="bot-eye" />
+        </g>
+        <rect x="9.6" y="14.9" width="4.8" height="1.4" rx="0.7" fill="currentColor" className="bot-mouth" />
+      </g>
     </svg>
   );
 }
@@ -147,8 +152,8 @@ function ChatLauncher({ raised, quiet, onOpen }: { raised: boolean; quiet: boole
         raised ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-6" : "bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6"
       }`}
     >
-      <span className="text-accent">
-        <TypingIcon />
+      <span className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full bg-gold text-navy shadow-[inset_0_-2px_0_rgb(0_0_0/0.12)]">
+        <RobotIcon />
       </span>
       <span
         aria-hidden

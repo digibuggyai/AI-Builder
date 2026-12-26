@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Lock, MessageCircleQuestion, X } from "lucide-react";
+import { ArrowRight, Check, Copy, Lock, MessageCircleQuestion, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { cleanMobile, MOBILE_HINT, sendLead } from "@/lib/leads";
@@ -9,6 +9,9 @@ import { SITE, openWhatsApp } from "@/lib/site";
 import { copyText } from "@/lib/toast";
 
 const origin = () => (typeof window === "undefined" ? SITE.url : window.location.origin);
+
+const askForChanges = (build: Priced, partsTotal: number) =>
+  openWhatsApp(buildMessage(build, partsTotal, origin(), "Hi Digibuggy, I'd like to discuss a few changes to this build with an expert:"));
 
 export function BuildDecision({
   build,
@@ -30,7 +33,7 @@ export function BuildDecision({
         <button
           type="button"
           disabled={empty}
-          onClick={() => openWhatsApp(buildMessage(build, partsTotal, origin(), "Hi Digibuggy, I'd like to discuss a few changes to this build with an expert:"))}
+          onClick={() => askForChanges(build, partsTotal)}
           className="group flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 text-left transition-colors hover:border-[#25D366]/60 disabled:opacity-50"
         >
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#25D366]/12 text-[#1a9e4b]">
@@ -56,6 +59,67 @@ export function BuildDecision({
           </span>
         </button>
       </div>
+      {booking && <BookingSheet build={build} partsTotal={partsTotal} onClose={() => setBooking(false)} />}
+    </>
+  );
+}
+
+export function ReadyToBuild({ build, partsTotal, fits, className = "" }: { build: Priced; partsTotal: number; fits: boolean; className?: string }) {
+  const [booking, setBooking] = useState(false);
+  const amount = formatINR(SITE.bookingRupees);
+  const promises = ["Today's prices locked in", `${amount} adjusted in your bill`, `${SITE.warrantyYears}-year warranty`];
+
+  return (
+    <>
+      <section
+        aria-labelledby="ready-title"
+        className={`relative overflow-hidden rounded-3xl border border-white/10 bg-navy text-[#d5dde8] shadow-[0_24px_60px_-30px_rgba(0,35,76,0.7)] ${className}`}
+      >
+        <div aria-hidden className="pointer-events-none absolute -top-28 -right-24 size-80 rounded-full bg-gold/20 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 size-72 rounded-full bg-gold/10 blur-3xl" />
+        <div className="relative p-5 sm:p-7">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-gold/15 px-3 py-1 text-xs font-semibold text-gold">
+            <Sparkles className="size-3.5" aria-hidden />
+            {fits ? "Every part fits together" : "Nearly there"}
+          </p>
+          <h2 id="ready-title" className="mt-3 font-display text-2xl leading-tight font-bold tracking-tight text-white sm:text-3xl">
+            {fits ? "Your PC is " : "Let's get it "}
+            <span className="text-gold">ready to build.</span>
+          </h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed sm:text-base">
+            {fits
+              ? `Book it with ${amount} and today's prices are yours. We assemble and stress-test it at our ${SITE.store} store, and you pay the rest when you see it running.`
+              : `One part needs a second look. Our expert can sort it with you on WhatsApp, or book now and we'll fix it before we build.`}
+          </p>
+          <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:flex sm:flex-wrap">
+            {promises.map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <span className="grid size-4 shrink-0 place-items-center rounded-full bg-gold text-navy">
+                  <Check className="size-2.5" strokeWidth={3.5} aria-hidden />
+                </span>
+                {t}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <button
+              type="button"
+              onClick={() => setBooking(true)}
+              className="btn-primary group inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 font-display font-bold"
+            >
+              <Lock className="size-4" aria-hidden /> Book this PC for {amount}
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => askForChanges(build, partsTotal)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/10"
+            >
+              <WhatsAppIcon className="size-4 text-[#25D366]" /> Want changes? Ask our expert
+            </button>
+          </div>
+        </div>
+      </section>
       {booking && <BookingSheet build={build} partsTotal={partsTotal} onClose={() => setBooking(false)} />}
     </>
   );
