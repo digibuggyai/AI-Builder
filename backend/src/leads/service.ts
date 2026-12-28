@@ -79,29 +79,55 @@ export function leadRows(lead: QuoteRequest, assignee: string | null): EmailBloc
 
 async function alert(lead: QuoteRequest) {
   const assignee = lead.assignedTo ? (await db.select().from(staffUsers).where(eq(staffUsers.id, lead.assignedTo)))[0] : undefined;
-  const subject = `${lead.hot ? "[HOT] " : ""}New lead: ${lead.name ?? "Customer"} · ${leadTitle(lead)}`;
+  const earlier = lead.phone
+    ? (await db.select({ id: quoteRequests.id }).from(quoteRequests).where(eq(quoteRequests.phone, lead.phone))).length - 1
+    : 0;
+  const who = lead.name ?? lead.phone ?? "Customer";
+  const subject = `${lead.hot ? "[HOT] " : ""}${earlier > 0 ? `Returning customer (${earlier + 1} leads)` : "New lead"}: ${who} · ${leadTitle(lead)}`;
   await sendEmail([...teamInbox(), ...(assignee ? [assignee.email] : [])], subject, leadRows(lead, assignee ? (assignee.name ?? assignee.email) : null));
+}
+
+const buildKey = (d: NewLead["details"]) => d?.buildId ?? d?.link?.replace(/[?&]print=1/, "") ?? null;
+
+async function previousOwner(phone: string) {
+  const [last] = await db
+    .select({ assignedTo: quoteRequests.assignedTo })
+    .from(quoteRequests)
+    .where(and(eq(quoteRequests.phone, phone), isNotNull(quoteRequests.assignedTo)))
+    .orderBy(desc(quoteRequests.createdAt))
+    .limit(1);
+  if (!last?.assignedTo) return null;
+  const [owner] = await db.select().from(staffUsers).where(eq(staffUsers.id, last.assignedTo));
+  return owner ?? null;
 }
 
 export async function createLead(input: NewLead) {
   if (input.phone) {
-    const [recent] = await db
+    const recent = await db
       .select()
       .from(quoteRequests)
       .where(and(eq(quoteRequests.phone, input.phone), eq(quoteRequests.source, input.source ?? "form"), gte(quoteRequests.createdAt, new Date(Date.now() - DEDUPE_MS))))
       .orderBy(desc(quoteRequests.createdAt))
-      .limit(1);
-    if (recent) {
+      .limit(20);
+    const key = buildKey(input.details);
+    const same = recent.find((r) => buildKey(r.details) === key);
+    if (same) {
       const [row] = await db
         .update(quoteRequests)
-        .set({ name: input.name ?? recent.name, details: input.details ?? recent.details, updatedAt: new Date() })
-        .where(eq(quoteRequests.id, recent.id))
+        .set({
+          name: input.name ?? same.name,
+          email: input.email ?? same.email,
+          message: input.message ?? same.message,
+          details: { ...same.details, ...input.details },
+          updatedAt: new Date(),
+        })
+        .where(eq(quoteRequests.id, same.id))
         .returning();
       return row!;
     }
   }
 
-  const assignee = input.phone ? await nextSalesperson() : null;
+  const assignee = input.phone ? ((await previousOwner(input.phone)) ?? (await nextSalesperson())) : null;
   const [row] = await db
     .insert(quoteRequests)
     .values({ ...input, hot: isHot(input), assignedTo: assignee?.id ?? null })

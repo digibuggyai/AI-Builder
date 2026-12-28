@@ -1,7 +1,7 @@
 "use client";
 
 import { quoteUseLabel } from "@pcb/shared";
-import { ExternalLink, Flame, Mail, Phone, RefreshCw, Trash2 } from "lucide-react";
+import { ExternalLink, Flame, Mail, Phone, RefreshCw, Trash2, UserRound, X } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { toast } from "@/lib/toast";
@@ -54,6 +54,7 @@ type ListResponse = {
   taps: number;
   team: Member[];
   me: number;
+  perPhone?: Record<string, number>;
 };
 
 const STATUSES: { id: Status; label: string }[] = [
@@ -86,6 +87,7 @@ export function QuoteRequests({ token, onLogout }: { token: string; onLogout: ()
   const [filter, setFilter] = useState<Status | "all">("new");
   const [mine, setMine] = useState(false);
   const [hotOnly, setHotOnly] = useState(false);
+  const [customer, setCustomer] = useState<string | null>(null);
   const [data, setData] = useState<ListResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -94,8 +96,11 @@ export function QuoteRequests({ token, onLogout }: { token: string; onLogout: ()
     setLoading(true);
     setError("");
     const query = new URLSearchParams({ status: filter, view });
-    if (mine && view === "leads") query.set("mine", "1");
-    if (hotOnly && view === "leads") query.set("hot", "1");
+    if (customer && view === "leads") query.set("phone", customer);
+    else {
+      if (mine && view === "leads") query.set("mine", "1");
+      if (hotOnly && view === "leads") query.set("hot", "1");
+    }
     try {
       setData(await call<ListResponse>(token, `/admin/quotes?${query}`));
     } catch (err) {
@@ -104,7 +109,7 @@ export function QuoteRequests({ token, onLogout }: { token: string; onLogout: ()
     } finally {
       setLoading(false);
     }
-  }, [token, filter, view, mine, hotOnly, onLogout]);
+  }, [token, filter, view, mine, hotOnly, customer, onLogout]);
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 0);
@@ -120,7 +125,7 @@ export function QuoteRequests({ token, onLogout }: { token: string; onLogout: ()
       const counts = moved
         ? { ...d.counts, [before.status]: Math.max(0, (d.counts[before.status] ?? 1) - 1), [patch.status!]: (d.counts[patch.status!] ?? 0) + 1 }
         : d.counts;
-      const quotes = moved && filter !== "all" ? d.quotes.filter((q) => q.id !== id) : d.quotes.map((q) => (q.id === id ? saved : q));
+      const quotes = moved && filter !== "all" && !customer ? d.quotes.filter((q) => q.id !== id) : d.quotes.map((q) => (q.id === id ? saved : q));
       return { ...d, counts, quotes };
     });
     if (patch.status && before && patch.status !== before.status) toast.success(`Moved to ${STATUSES.find((s) => s.id === patch.status)!.label}`);
@@ -197,7 +202,22 @@ export function QuoteRequests({ token, onLogout }: { token: string; onLogout: ()
         )}
       </div>
 
-      {view === "leads" && (
+      {view === "leads" && customer && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent-tint px-4 py-3 text-sm">
+          <p className="inline-flex items-center gap-2">
+            <UserRound className="size-4 text-accent-text" aria-hidden />
+            <span>
+              Every lead from <b className="tabular-nums">{displayPhone(customer)}</b>
+              {quotes ? ` · ${quotes.length}` : ""}
+            </span>
+          </p>
+          <button type="button" onClick={() => setCustomer(null)} className="inline-flex items-center gap-1 font-semibold text-accent-text hover:underline">
+            <X className="size-3.5" aria-hidden /> Back to all leads
+          </button>
+        </div>
+      )}
+
+      {view === "leads" && !customer && (
         <div className="mt-3 flex overflow-x-auto rounded-lg border border-border bg-surface-2 p-0.5 sm:inline-flex">
           {[...STATUSES, { id: "all" as const, label: "All" }].map((s) => {
             const n = s.id === "all" ? total : (counts[s.id] ?? 0);
@@ -231,7 +251,16 @@ export function QuoteRequests({ token, onLogout }: { token: string; onLogout: ()
         {view === "taps"
           ? quotes?.map((q) => <TapCard key={q.id} tap={q} onDelete={isAdmin ? () => void remove(q) : undefined} />)
           : quotes?.map((q) => (
-              <LeadCard key={q.id} lead={q} team={data?.team ?? []} me={data?.me ?? null} onUpdate={update} onDelete={isAdmin ? () => void remove(q) : undefined} />
+              <LeadCard
+                key={q.id}
+                lead={q}
+                team={data?.team ?? []}
+                me={data?.me ?? null}
+                leadsFromPhone={q.phone && !customer ? (data?.perPhone?.[q.phone] ?? 1) : 1}
+                onCustomer={() => q.phone && setCustomer(q.phone)}
+                onUpdate={update}
+                onDelete={isAdmin ? () => void remove(q) : undefined}
+              />
             ))}
       </div>
     </div>
@@ -276,12 +305,16 @@ function LeadCard({
   lead: q,
   team,
   me,
+  leadsFromPhone,
+  onCustomer,
   onUpdate,
   onDelete,
 }: {
   lead: Lead;
   team: Member[];
   me: number | null;
+  leadsFromPhone: number;
+  onCustomer: () => void;
   onUpdate: (id: string, patch: Patch) => Promise<void>;
   onDelete?: () => void;
 }) {
@@ -337,7 +370,7 @@ function LeadCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold">{q.name ?? "No name given"}</h2>
+            <h2 className="text-lg font-semibold tabular-nums">{q.name ?? (q.phone ? displayPhone(q.phone) : "No name given")}</h2>
             <SourceBadge source={q.source} />
             <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[q.status]}`}>{STATUSES.find((s) => s.id === q.status)?.label}</span>
           </div>
@@ -345,6 +378,11 @@ function LeadCard({
             {when(q.createdAt)}
             {q.source === "form" && ` · prefers ${q.contactVia === "call" ? "a call" : "WhatsApp"}`}
           </p>
+          {leadsFromPhone > 1 && (
+            <button type="button" onClick={onCustomer} className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-accent-tint px-2.5 py-1 text-xs font-semibold text-accent-text hover:underline">
+              <UserRound className="size-3.5" aria-hidden /> Returning customer · {leadsFromPhone} leads from this number
+            </button>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -395,7 +433,12 @@ function LeadCard({
       </dl>
 
       {d.summary && <p className="mt-4 rounded-xl bg-surface-2 px-3.5 py-3 text-sm whitespace-pre-wrap">{d.summary}</p>}
-      {q.message && <p className="mt-4 rounded-xl bg-surface-2 px-3.5 py-3 text-sm whitespace-pre-wrap">{q.message}</p>}
+      {q.message && (
+        <div className="mt-4 rounded-xl bg-surface-2 px-3.5 py-3 text-sm">
+          {q.source !== "form" && <p className="text-xs font-semibold text-dim">Their note</p>}
+          <p className="whitespace-pre-wrap">{q.message}</p>
+        </div>
+      )}
 
       {d.items && d.items.length > 0 && (
         <details className="mt-4 rounded-xl border border-border px-3.5 py-2.5 text-sm">

@@ -11,7 +11,7 @@ export type LeadDetails = {
   link?: string;
 };
 
-export async function sendLead(lead: { source: "quotation" | "booking"; name: string; phone: string; details: LeadDetails }) {
+export async function sendLead(lead: { source: "quotation" | "booking"; name?: string; phone: string; email?: string; note?: string; details: LeadDetails }) {
   const res = await fetch(`${API_URL}/leads`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -36,7 +36,29 @@ export function trackTap(text: string | null, label?: string) {
 
 export const MOBILE_HINT = "Enter a 10-digit mobile number";
 
+export const cleanEmail = (v: string) => {
+  const email = v.trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 120 ? email : null;
+};
+
+export const CONTACT_COOKIE = "dgb_contact";
+
+export type Contact = { phone: string; email: string };
+
+export function parseContact(raw: string | undefined | null): Contact | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(decodeURIComponent(raw)) as Partial<Contact>;
+    const phone = typeof v.phone === "string" ? cleanMobile(v.phone) : null;
+    const email = typeof v.email === "string" ? cleanEmail(v.email) : null;
+    return phone && email ? { phone, email } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function cleanMobile(v: string) {
   const digits = v.replace(/[\s()-]/g, "").replace(/^(\+91|0091|91(?=\d{10}$)|0(?=\d{10}$))/, "");
-  return /^[6-9]\d{9}$/.test(digits) ? digits : null;
+  if (!/^[6-9]\d{9}$/.test(digits) || /^(\d)\1{9}$/.test(digits) || ["9876543210", "9123456789", "6789012345"].includes(digits)) return null;
+  return digits;
 }

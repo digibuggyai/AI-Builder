@@ -18,7 +18,7 @@ function limiter(requests: number, windowMs: number) {
   };
 }
 
-const leadLimit = limiter(10, 60 * 60_000);
+const leadLimit = limiter(40, 60 * 60_000);
 const tapLimit = limiter(60, 60 * 60_000);
 const ipOf = (h: string | undefined) => h?.split(",")[0]?.trim() ?? "local";
 
@@ -37,22 +37,26 @@ const details = z
   })
   .strict();
 
-const leadBody = z.object({
-  source: z.enum(["quotation", "booking"]),
-  name: z.string().trim().min(2, "Enter your name").max(80),
-  phone: indianMobile,
-  details,
-  company: z.string().optional(),
-});
+const leadBody = z
+  .object({
+    source: z.enum(["quotation", "booking"]),
+    name: z.string().trim().min(2, "Enter your name").max(80).optional(),
+    phone: indianMobile,
+    email: z.string().trim().toLowerCase().email("Enter a valid email").max(120).optional(),
+    note: short(500).optional(),
+    details,
+    company: z.string().optional(),
+  })
+  .refine((d) => d.source !== "quotation" || d.email, { message: "Enter your email", path: ["email"] });
 
 leadRoutes.post("/leads", async (c) => {
   const parsed = leadBody.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Check your details and try again" }, 400);
-  const { company, ...data } = parsed.data;
+  const { company, note, ...data } = parsed.data;
   if (company) return c.json({ ok: true }, 201);
   if (!leadLimit(ipOf(c.req.header("x-forwarded-for")))) return c.json({ ok: true }, 202);
 
-  await createLead({ ...data, contactVia: "whatsapp" });
+  await createLead({ ...data, message: note || undefined, contactVia: "whatsapp" });
   return c.json({ ok: true }, 201);
 });
 

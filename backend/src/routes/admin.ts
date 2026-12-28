@@ -125,23 +125,25 @@ const quoteList = z.object({
   view: z.enum(["leads", "taps"]).default("leads"),
   mine: z.enum(["1"]).optional(),
   hot: z.enum(["1"]).optional(),
+  phone: z.string().regex(/^\+91[6-9]\d{9}$/).optional(),
 });
 
 adminRoutes.get("/admin/quotes", async (c) => {
   const parsed = quoteList.safeParse(c.req.query());
   if (!parsed.success) return c.json({ error: "Unknown filter" }, 400);
-  const { status, view, mine, hot } = parsed.data;
+  const { status, view, mine, hot, phone } = parsed.data;
   const me = c.get("staff");
 
   const contactable = view === "leads" ? isNotNull(quoteRequests.phone) : isNull(quoteRequests.phone);
   const filters = and(
     contactable,
-    view === "leads" && status !== "all" ? eq(quoteRequests.status, status) : undefined,
+    view === "leads" && status !== "all" && !phone ? eq(quoteRequests.status, status) : undefined,
+    phone ? eq(quoteRequests.phone, phone) : undefined,
     mine ? eq(quoteRequests.assignedTo, me.id) : undefined,
     hot ? eq(quoteRequests.hot, true) : undefined,
   );
 
-  const [quotes, counts, taps, team] = await Promise.all([
+  const [quotes, counts, taps, team, perPhone] = await Promise.all([
     db.select().from(quoteRequests).where(filters).orderBy(desc(quoteRequests.createdAt)).limit(500),
     db
       .select({ status: quoteRequests.status, count: sql<number>`count(*)::int` })
@@ -153,8 +155,21 @@ adminRoutes.get("/admin/quotes", async (c) => {
       .from(quoteRequests)
       .where(isNull(quoteRequests.phone)),
     db.select({ id: staffUsers.id, name: staffUsers.name, email: staffUsers.email, role: staffUsers.role }).from(staffUsers).orderBy(asc(staffUsers.id)),
+    db
+      .select({ phone: quoteRequests.phone, count: sql<number>`count(*)::int` })
+      .from(quoteRequests)
+      .where(isNotNull(quoteRequests.phone))
+      .groupBy(quoteRequests.phone)
+      .having(sql`count(*) > 1`),
   ]);
-  return c.json({ quotes, counts: Object.fromEntries(counts.map((r) => [r.status, r.count])), taps: taps[0]?.count ?? 0, team, me: me.id });
+  return c.json({
+    quotes,
+    counts: Object.fromEntries(counts.map((r) => [r.status, r.count])),
+    taps: taps[0]?.count ?? 0,
+    team,
+    me: me.id,
+    perPhone: Object.fromEntries(perPhone.map((r) => [r.phone, r.count])),
+  });
 });
 
 const quoteUpdate = z

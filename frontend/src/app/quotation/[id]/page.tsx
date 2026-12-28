@@ -6,10 +6,11 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { QuotationDocument } from "@/components/quotation/QuotationDocument";
-import { CustomerInput, DownloadQuotation, QuotationLead } from "@/components/quotation/QuotationLead";
+import { ChangeContact, ContactGate, DownloadPdf, LeadPing } from "@/components/quotation/QuotationAccess";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { CATEGORY_META, formatINR } from "@/lib/parts";
 import { listedRupees, pageForRange, type ReadyLine } from "@/lib/prebuilds";
+import { readContact } from "@/lib/contact";
 import { quotationId } from "@/lib/quotation";
 import { getReadyPrices } from "@/lib/readyPrices";
 import { SITE, whatsappWith } from "@/lib/site";
@@ -42,6 +43,13 @@ async function Quotation({ params }: { params: Params }) {
   const build = READY_BUILDS.find((b) => b.id === id);
   if (!build) notFound();
   await connection();
+  const range = READY_RANGES.find((r) => r.slug === build.range);
+  const page = pageForRange(build.range);
+  const backHref = page ? `/builds/${page.path}` : "/builds";
+  const backLabel = `Back to ${range?.name.toLowerCase() ?? "all"} builds`;
+
+  const contact = await readContact();
+  if (!contact) return <ContactGate title={build.name} details={{ buildName: build.name, buildId: id }} backHref={backHref} backLabel={backLabel} />;
 
   const prices = await getReadyPrices();
   const price = prices?.[id] ?? null;
@@ -57,8 +65,6 @@ async function Quotation({ params }: { params: Params }) {
   const unpriced = lines.filter((l) => l.priceRupees == null).length;
   const onDemand = lines.some((l) => l.inStock === false);
   const scores = READY_SCORES[id];
-  const range = READY_RANGES.find((r) => r.slug === build.range);
-  const page = pageForRange(build.range);
 
   const now = new Date();
   const qid = quotationId(now);
@@ -81,14 +87,17 @@ async function Quotation({ params }: { params: Params }) {
   };
 
   return (
-    <QuotationLead details={details}>
+    <>
+      <LeadPing contact={contact} details={details} />
       <div className="mx-auto max-w-[210mm] px-4 pt-4 pb-16 print:max-w-none print:p-0">
         <div className="no-print mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <Link href={page ? `/builds/${page.path}` : "/builds"} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-              <ArrowLeft className="size-4" aria-hidden /> Back to {range?.name.toLowerCase() ?? "all"} builds
+            <Link href={backHref} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+              <ArrowLeft className="size-4" aria-hidden /> {backLabel}
             </Link>
-            <p className="mt-1 text-sm text-muted">Add your name and phone below, then download.</p>
+            <div className="mt-1">
+              <ChangeContact phone={contact.phone} />
+            </div>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:flex">
             <a
@@ -99,7 +108,7 @@ async function Quotation({ params }: { params: Params }) {
             >
               <WhatsAppIcon className="size-4" /> Send on WhatsApp
             </a>
-            <DownloadQuotation />
+            <DownloadPdf />
           </div>
         </div>
 
@@ -107,7 +116,7 @@ async function Quotation({ params }: { params: Params }) {
           qid={qid}
           now={now}
           buildName={`${build.name} (${range?.name ?? "ready"} build)`}
-          customer={{ name: <CustomerInput field="name" placeholder="Your name" />, phone: <CustomerInput field="phone" placeholder="Your mobile number" /> }}
+          customer={contact}
           lines={lines}
           assemblyRupees={SITE.assemblyRupees}
           total={total}
@@ -130,6 +139,6 @@ async function Quotation({ params }: { params: Params }) {
           }
         />
       </div>
-    </QuotationLead>
+    </>
   );
 }

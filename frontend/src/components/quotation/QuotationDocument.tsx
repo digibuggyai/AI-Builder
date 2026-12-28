@@ -39,7 +39,7 @@ export function QuotationDocument({
   qid: string;
   now: Date;
   buildName: string;
-  customer: { name: ReactNode; phone: ReactNode };
+  customer: { phone: string; email: string };
   lines: QuoteLine[];
   assemblyRupees: number;
   total: number;
@@ -70,8 +70,10 @@ export function QuotationDocument({
         <img src="/quotation/logo-stacked.png" alt="Digibuggy" width={883} height={386} className="relative w-[44mm] sm:w-[58mm] print:w-[58mm]" />
 
         <dl className={`relative mt-6 space-y-1 text-[14px] sm:text-[15px] print:text-[15px] ${NAVY}`}>
-          <Detail label="Customer Name">{customer.name}</Detail>
-          <Detail label="Phone">{customer.phone}</Detail>
+          <Detail label="Phone">
+            <span className="tabular-nums">+91 {customer.phone.replace(/(\d{5})(\d{5})/, "$1 $2")}</span>
+          </Detail>
+          <Detail label="Email">{customer.email}</Detail>
           <Detail label="Build">{buildName}</Detail>
           <Detail label="Quotation ID">
             <span className="tabular-nums">{qid}</span>

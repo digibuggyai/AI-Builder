@@ -4,10 +4,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { QuotationDocument } from "@/components/quotation/QuotationDocument";
-import { CustomerInput, DownloadQuotation, QuotationLead } from "@/components/quotation/QuotationLead";
+import { ChangeContact, ContactGate, DownloadPdf, LeadPing } from "@/components/quotation/QuotationAccess";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { getCatalog } from "@/lib/catalog";
 import { buildMessage, CATEGORY_META, priceSummary } from "@/lib/parts";
+import { readContact } from "@/lib/contact";
 import { quotationId } from "@/lib/quotation";
 import { SITE, whatsappWith } from "@/lib/site";
 
@@ -46,10 +47,13 @@ async function Quote({ searchParams }: { searchParams: Search }) {
   const categories = CATEGORIES.filter((c) => build[c]);
   if (categories.length === 0) return <Empty title="This quote has no parts" text="Build a PC first, then download its quote." />;
 
+  const query = new URLSearchParams(selection as Record<string, string>).toString();
+  const contact = await readContact();
+  if (!contact) return <ContactGate title="your custom PC" details={{ buildName: "Custom build" }} backHref={`/advanced?${query}`} backLabel="Back to the build" />;
+
   const partsTotal = categories.reduce((sum, c) => sum + (build[c]!.priceRupees ?? 0), 0);
   const { assembly, unpriced, grand } = priceSummary(build, partsTotal);
   const errors = checkBuild(build).filter((i) => i.level === "error");
-  const query = new URLSearchParams(selection as Record<string, string>).toString();
   const now = new Date();
   const qid = quotationId(now);
   const lines = categories.map((c) => ({ slot: c, name: build[c]!.name, priceRupees: build[c]!.priceRupees }));
@@ -64,14 +68,17 @@ async function Quote({ searchParams }: { searchParams: Search }) {
   };
 
   return (
-    <QuotationLead details={details}>
+    <>
+      <LeadPing contact={contact} details={details} />
       <div className="mx-auto max-w-[210mm] px-4 pt-4 pb-16 print:max-w-none print:p-0">
         <div className="no-print mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <Link href={`/advanced?${query}`} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
               <ArrowLeft className="size-4" aria-hidden /> Back to the build
             </Link>
-            <p className="mt-1 text-sm text-muted">Add your name and phone below, then download.</p>
+            <div className="mt-1">
+              <ChangeContact phone={contact.phone} />
+            </div>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:flex">
             <a
@@ -82,7 +89,7 @@ async function Quote({ searchParams }: { searchParams: Search }) {
             >
               <WhatsAppIcon className="size-4" /> Send on WhatsApp
             </a>
-            <DownloadQuotation />
+            <DownloadPdf />
           </div>
         </div>
 
@@ -90,7 +97,7 @@ async function Quote({ searchParams }: { searchParams: Search }) {
           qid={qid}
           now={now}
           buildName="Custom build"
-          customer={{ name: <CustomerInput field="name" placeholder="Your name" />, phone: <CustomerInput field="phone" placeholder="Your mobile number" /> }}
+          customer={contact}
           lines={lines}
           assemblyRupees={assembly}
           total={grand}
@@ -115,7 +122,7 @@ async function Quote({ searchParams }: { searchParams: Search }) {
           }
         />
       </div>
-    </QuotationLead>
+    </>
   );
 }
 

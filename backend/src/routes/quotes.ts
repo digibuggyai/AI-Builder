@@ -22,6 +22,7 @@ export const indianMobile = z
   .string()
   .transform((v) => v.replace(/[\s()-]/g, "").replace(/^(\+91|0091|91(?=\d{10}$)|0(?=\d{10}$))/, ""))
   .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a 10-digit Indian mobile number")
+  .refine((v) => !/^(\d)\1{9}$/.test(v) && !["9876543210", "9123456789", "6789012345"].includes(v), "Enter your real mobile number")
   .transform((v) => `+91${v}`);
 
 const optionalText = (max: number) =>
