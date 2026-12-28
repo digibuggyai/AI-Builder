@@ -5,7 +5,8 @@ import { ArrowRight, Check, Phone } from "lucide-react";
 import { useState } from "react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { submitQuote } from "@/lib/api";
-import { SITE } from "@/lib/site";
+import { SITE, whatsappWith } from "@/lib/site";
+import { quoteFollowUpText } from "@/lib/whatsapp-text";
 
 type Field = "name" | "phone" | "email" | "useCase" | "budget";
 
@@ -106,7 +107,7 @@ export function QuoteForm() {
           list. We reply {SITE.hours}.
         </p>
         <a
-          href={SITE.whatsapp}
+          href={whatsappWith(quoteFollowUpText(name, useCase ? quoteUseLabel(useCase) : "", budget))}
           target="_blank"
           rel="noopener noreferrer"
           className="mt-8 inline-flex items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline"

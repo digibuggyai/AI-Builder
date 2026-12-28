@@ -4,7 +4,8 @@ import { ArrowRight, Clock, Menu, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { SITE } from "@/lib/site";
+import { SITE, whatsappWith } from "@/lib/site";
+import { pageText } from "@/lib/whatsapp-text";
 import { ThemeToggle } from "./ThemeToggle";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
@@ -105,7 +106,7 @@ export function SiteHeader() {
             })}
             <ThemeToggle className={`hidden md:grid ${overHero ? "text-white/75 hover:bg-white/10 hover:text-white" : "text-muted hover:bg-surface-2 hover:text-foreground"}`} />
             <a
-              href={SITE.whatsapp}
+              href={whatsappWith(pageText(pathname))}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Chat with Digibuggy on WhatsApp"
@@ -161,7 +162,7 @@ export function SiteHeader() {
 
             <div className="mt-2 grid grid-cols-2 gap-2 border-t border-border p-1 pt-3">
               <a
-                href={SITE.whatsapp}
+                href={whatsappWith(pageText(pathname))}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#1fbe5b]"

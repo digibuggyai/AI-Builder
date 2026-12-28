@@ -1,7 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE } from "@/lib/site";
+import { whatsappWith } from "@/lib/site";
+import { WA_TEXT } from "@/lib/whatsapp-text";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 export const metadata: Metadata = {
@@ -37,7 +38,7 @@ export default function NotFound() {
           Back to home
         </Link>
         <a
-          href={SITE.whatsapp}
+          href={whatsappWith(WA_TEXT.notFound)}
           target="_blank"
           rel="noopener noreferrer"
           className="btn-secondary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 font-semibold"

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { RetryButton } from "@/components/RetryButton";
 import { getCatalog } from "@/lib/catalog";
-import { SITE } from "@/lib/site";
+import { whatsappWith } from "@/lib/site";
+import { WA_TEXT } from "@/lib/whatsapp-text";
 
 export async function CatalogLoader({ children }: { children: (catalog: Catalog) => React.ReactNode }) {
   await connection();
@@ -21,7 +22,7 @@ export async function CatalogLoader({ children }: { children: (catalog: Catalog)
         </p>
         <div className="mt-6 flex flex-col items-center gap-3">
           <RetryButton />
-          <a href={SITE.whatsapp} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-accent-text hover:underline">
+          <a href={whatsappWith(WA_TEXT.catalogDown)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-accent-text hover:underline">
             Message us on WhatsApp
           </a>
           <Link href="/" className="text-sm text-muted hover:text-foreground">

@@ -13,6 +13,7 @@ import { heroQuotes } from "@/lib/heroQuote";
 import { formatINR } from "@/lib/parts";
 import { getReadyPrices } from "@/lib/readyPrices";
 import { SITE, whatsappWith } from "@/lib/site";
+import { WA_TEXT } from "@/lib/whatsapp-text";
 import whitePc from "../../public/builds/white.jpg";
 
 const NAVY = "bg-[linear-gradient(160deg,#00234c_0%,#00183a_55%,#001229_100%)]";
@@ -289,7 +290,7 @@ function Faq() {
             .
           </p>
           <a
-            href={SITE.whatsapp}
+            href={whatsappWith(WA_TEXT.home)}
             target="_blank"
             rel="noopener noreferrer"
             className="group mt-8 max-w-xs rounded-3xl bg-gold p-5 text-navy transition-transform hover:-translate-y-1 lg:mt-auto"

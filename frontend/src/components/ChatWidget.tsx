@@ -7,7 +7,8 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { type ChatBuild, type ChatTurn, sendChat } from "@/lib/api";
 import { buildMessage, buildQuery, CATEGORY_META, formatINR, priceSummary, quotePath } from "@/lib/parts";
-import { SITE, whatsappWith } from "@/lib/site";
+import { whatsappWith } from "@/lib/site";
+import { chatFallbackText } from "@/lib/whatsapp-text";
 
 type Message = ChatTurn & { builds?: ChatBuild[]; choices?: string[]; failed?: boolean };
 
@@ -306,7 +307,7 @@ export function ChatWidget() {
                           {m.content}
                         </p>
                         {m.failed && (
-                          <a href={SITE.whatsapp} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-ok hover:underline">
+                          <a href={whatsappWith(chatFallbackText(messages[i - 1]?.role === "user" ? messages[i - 1]!.content : undefined))} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-ok hover:underline">
                             <WhatsAppIcon className="size-3.5" /> Ask us on WhatsApp instead
                           </a>
                         )}

@@ -3,7 +3,8 @@
 import { RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
-import { SITE } from "@/lib/site";
+import { whatsappWith } from "@/lib/site";
+import { WA_TEXT } from "@/lib/whatsapp-text";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
@@ -23,7 +24,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
           <RotateCcw className="size-4" aria-hidden /> Try again
         </button>
         <a
-          href={SITE.whatsapp}
+          href={whatsappWith(WA_TEXT.error)}
           target="_blank"
           rel="noopener noreferrer"
           className="btn-secondary inline-flex items-center gap-2 rounded-xl px-5 py-2.5 font-semibold"
