@@ -51,13 +51,13 @@ export const QUOTE_TERMS = {
 };
 
 export const BANK = [
-  ["Company name", "Digibuggy Global Technologies LLP"],
-  ["Bank name", "Kotak Mahindra Bank"],
-  ["Branch", "Nehru Place Branch"],
-  ["Account number", "9949634840"],
-  ["Account type", "Current"],
-  ["IFSC code", "KKBK0000201"],
-  ["GST number", "07AAWFD4871C1Z6"],
+  ["Company Name", "Digibuggy Global Technologies LLP"],
+  ["Bank Name", "KOTAK MAHINDRA BANK"],
+  ["Branch", "NEHRU PLACE BRANCH"],
+  ["Account Number", "9949634840"],
+  ["Account Type", "CURRENT"],
+  ["IFSC Code", "KKBK0000201"],
+  ["GST Number", "07AAWFD4871C1Z6"],
   ["UPI ID", "0790201A0178379.bqr@kotak"],
 ] as const;
 

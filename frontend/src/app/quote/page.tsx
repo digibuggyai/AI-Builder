@@ -3,15 +3,17 @@ import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PrintButton } from "@/components/PrintButton";
+import { QuotationDocument } from "@/components/quotation/QuotationDocument";
+import { CustomerInput, DownloadQuotation, QuotationLead } from "@/components/quotation/QuotationLead";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { getCatalog } from "@/lib/catalog";
-import { buildMessage, CATEGORY_META, formatINR, priceSummary, specChips } from "@/lib/parts";
+import { buildMessage, CATEGORY_META, priceSummary } from "@/lib/parts";
+import { quotationId } from "@/lib/quotation";
 import { SITE, whatsappWith } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Your PC quote",
-  description: "A printable quote for your Digibuggy PC build.",
+  title: "Your PC quotation",
+  description: "A printable Digibuggy quotation for your PC build.",
   robots: { index: false, follow: false },
 };
 
@@ -46,120 +48,74 @@ async function Quote({ searchParams }: { searchParams: Search }) {
 
   const partsTotal = categories.reduce((sum, c) => sum + (build[c]!.priceRupees ?? 0), 0);
   const { assembly, unpriced, grand } = priceSummary(build, partsTotal);
-  const issues = checkBuild(build);
-  const errors = issues.filter((i) => i.level === "error");
+  const errors = checkBuild(build).filter((i) => i.level === "error");
   const query = new URLSearchParams(selection as Record<string, string>).toString();
-  const buildLink = `${SITE.url}/advanced?${query}`;
-  const date = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  const now = new Date();
+  const qid = quotationId(now);
+  const lines = categories.map((c) => ({ slot: c, name: build[c]!.name, priceRupees: build[c]!.priceRupees }));
+  const onDemand = categories.some((c) => !build[c]!.inStock);
+
+  const details = {
+    buildName: "Custom build",
+    quotationId: qid,
+    totalRupees: grand,
+    priceIsLive: true,
+    items: categories.map((c) => `${CATEGORY_META[c].label}: ${build[c]!.name}`),
+  };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-4 pb-16 print:max-w-none print:p-0">
-      <div className="no-print mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <Link href={`/advanced?${query}`} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
-          <ArrowLeft className="size-4" aria-hidden /> Back to the build
-        </Link>
-        <div className="grid grid-cols-1 gap-2 sm:flex">
-          <a
-            href={whatsappWith(buildMessage(build, partsTotal))}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-2.5 font-semibold text-white hover:bg-[#1fbe5b]"
-          >
-            <WhatsAppIcon className="size-4" /> Send on WhatsApp
-          </a>
-          <PrintButton auto={params.print === "1"} />
-        </div>
-      </div>
-
-      <article className="rounded-2xl border border-border bg-surface p-5 sm:p-8 print:rounded-none print:border-0 print:p-0">
-        <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
+    <QuotationLead details={details}>
+      <div className="mx-auto max-w-[210mm] px-4 pt-4 pb-16 print:max-w-none print:p-0">
+        <div className="no-print mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <img src="/brand/digibuggy-logo-white.png" alt="Digibuggy" width={720} height={80} className="h-6 w-auto light:hidden print:hidden" />
-            <img src="/brand/digibuggy-logo-dark.png" alt="Digibuggy" width={720} height={80} className="hidden h-6 w-auto light:block print:block" />
-            <p className="mt-2 text-sm text-muted">
-              {SITE.store} · {SITE.phone.display}
-            </p>
+            <Link href={`/advanced?${query}`} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
+              <ArrowLeft className="size-4" aria-hidden /> Back to the build
+            </Link>
+            <p className="mt-1 text-sm text-muted">Add your name and phone below, then download.</p>
           </div>
-          <div className="sm:text-right">
-            <h1 className="font-display text-2xl font-bold tracking-tight">PC build quote</h1>
-            <p className="text-sm text-muted">{date}</p>
+          <div className="grid grid-cols-1 gap-2 sm:flex">
+            <a
+              href={whatsappWith(buildMessage(build, partsTotal))}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-2.5 font-semibold text-white hover:bg-[#1fbe5b]"
+            >
+              <WhatsAppIcon className="size-4" /> Send on WhatsApp
+            </a>
+            <DownloadQuotation />
           </div>
-        </header>
+        </div>
 
-        <table className="mt-4 w-full text-sm">
-          <thead className="text-left text-xs text-dim">
-            <tr>
-              <th className="py-2 pr-3 font-medium">Part</th>
-              <th className="py-2 pr-3 font-medium">Item</th>
-              <th className="py-2 text-right font-medium">Price</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border border-y border-border">
-            {categories.map((c) => {
-              const part = build[c]!;
-              return (
-                <tr key={c} className="break-inside-avoid align-top">
-                  <td className="py-3 pr-3 whitespace-nowrap text-muted">{CATEGORY_META[c].label}</td>
-                  <td className="py-3 pr-3">
-                    <p className="font-medium">{part.name}</p>
-                    <p className="mt-0.5 text-xs text-muted">{specChips(c, part).join(" · ")}</p>
-                    <p className={`mt-0.5 text-xs font-medium ${part.inStock ? "text-ok" : "text-warn"}`}>{part.inStock ? "In stock" : "On demand"}</p>
-                  </td>
-                  <td className="py-3 text-right whitespace-nowrap tabular-nums">{formatINR(part.priceRupees)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-
-        <dl className="mt-4 ml-auto max-w-xs space-y-1.5 text-sm">
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted">Parts</dt>
-            <dd className="tabular-nums">{formatINR(partsTotal)}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted">Assembly and testing</dt>
-            <dd className="tabular-nums">{formatINR(assembly)}</dd>
-          </div>
-          <div className="flex justify-between gap-4 border-t border-border pt-2 text-base font-bold">
-            <dt>Total</dt>
-            <dd className="tabular-nums">{formatINR(grand)}</dd>
-          </div>
-          {unpriced > 0 && (
-            <p className="text-xs text-warn">
-              + {unpriced} part{unpriced === 1 ? "" : "s"} priced on request
-            </p>
-          )}
-        </dl>
-
-        <section className="mt-6 rounded-xl bg-surface-2 p-4 text-sm print:border print:border-border print:bg-transparent">
-          <p className={`font-semibold ${errors.length ? "text-error" : "text-ok"}`}>
-            {errors.length ? `${errors.length} compatibility problem${errors.length === 1 ? "" : "s"} to fix` : "✓ Every part checked and fits together"}
-          </p>
-          {errors.length > 0 && (
-            <ul className="mt-1 list-disc pl-5 text-muted">
+        <QuotationDocument
+          qid={qid}
+          now={now}
+          buildName="Custom build"
+          customer={{ name: <CustomerInput field="name" placeholder="Your name" />, phone: <CustomerInput field="phone" placeholder="Your mobile number" /> }}
+          lines={lines}
+          assemblyRupees={assembly}
+          total={grand}
+          totalLabel="TOTAL PRICE"
+          note={
+            <>
+              <p className={errors.length ? "font-semibold text-[#c2362f]" : "font-semibold text-[#1f7a46]"}>
+                {errors.length ? `${errors.length} compatibility problem${errors.length === 1 ? "" : "s"} to fix before booking` : "✓ Every part checked and fits together"}
+              </p>
               {errors.map((e) => (
-                <li key={e.code}>{e.message}</li>
+                <p key={e.code} className="text-[#c2362f]">
+                  {e.message}
+                </p>
               ))}
-            </ul>
-          )}
-          <p className="mt-2 text-muted">
-            {SITE.warrantyYears}-year warranty on every build. Prices are as on {date} and are confirmed at our store before you pay.
-          </p>
-        </section>
-
-        <footer className="mt-6 grid gap-1 border-t border-border pt-4 text-xs text-muted sm:grid-cols-2">
-          <p>
-            Digibuggy, {SITE.store} · {SITE.hours}
-          </p>
-          <p className="sm:text-right">
-            Call or WhatsApp {SITE.phone.display}
-            {SITE.email ? ` · ${SITE.email}` : ""}
-          </p>
-          <p className="break-all sm:col-span-2">Edit this build: {buildLink}</p>
-        </footer>
-      </article>
-    </div>
+              <p className="mt-1">
+                Today&apos;s prices from our store, including 18% GST.
+                {unpriced > 0 ? ` ${unpriced} part${unpriced === 1 ? " is" : "s are"} priced on request and not in the total.` : ""}
+                {onDemand ? " Some parts are ordered for you on demand." : ""}
+              </p>
+              <p className="mt-1 break-all">Edit this build: {SITE.url}/advanced?{query}</p>
+            </>
+          }
+        />
+      </div>
+    </QuotationLead>
   );
 }
 

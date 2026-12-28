@@ -91,7 +91,7 @@ export function buildQuery(build: Priced) {
   return params.toString();
 }
 
-export const quotePath = (build: Priced) => `/quote?${buildQuery(build)}&print=1`;
+export const quotePath = (build: Priced) => `/quote?${buildQuery(build)}`;
 
 export function buildMessage(build: Priced, total: number, origin: string = SITE.url, intro = "Hi Digibuggy, I'd like a quote for this PC:") {
   const lines = (Object.keys(CATEGORY_META) as Category[])
