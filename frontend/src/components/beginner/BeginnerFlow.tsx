@@ -507,7 +507,7 @@ function BeginnerResult({
 
       <ReadyPicks prices={readyPrices} useCase={useCase} platform={platform} budget={budget} wide className="mt-14" />
 
-      <PartPicker category={picking} catalog={catalog} build={build} onSelect={choose} onClose={() => setPicking(null)} />
+      <PartPicker category={picking} catalog={catalog} build={build} onSelect={choose} onSwitch={setPicking} onClose={() => setPicking(null)} />
     </>
   );
 }

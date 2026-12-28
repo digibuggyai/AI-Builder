@@ -302,6 +302,7 @@ export function Builder({ catalog }: { catalog: Catalog }) {
         catalog={catalog}
         build={build}
         onSelect={choose}
+        onSwitch={setPicking}
         onClose={() => setPicking(null)}
       />
     </div>

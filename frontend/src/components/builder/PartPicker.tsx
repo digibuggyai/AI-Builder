@@ -2,6 +2,7 @@
 
 import {
   brandRank,
+  CATEGORIES,
   buildRules,
   choiceImpact,
   type Build,
@@ -10,7 +11,7 @@ import {
   type Issue,
   type PartByCategory,
 } from "@pcb/shared";
-import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { activeCount, applyFilters, FACETS, facetViews, toggle, type FacetView, type PriceRange, type Selected } from "@/lib/filters";
 import { CATEGORY_META, formatINR, specChips } from "@/lib/parts";
@@ -24,6 +25,7 @@ type Props = {
   catalog: Catalog;
   build: Build;
   onSelect: (category: Category, slug: string) => void;
+  onSwitch: (category: Category) => void;
   onClose: () => void;
 };
 
@@ -61,7 +63,7 @@ function initial(category: Category): Saved {
   return { ...saved, selected };
 }
 
-export function PartPicker({ category, catalog, build, onSelect, onClose }: Props) {
+export function PartPicker({ category, catalog, build, onSelect, onSwitch, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -88,6 +90,7 @@ export function PartPicker({ category, catalog, build, onSelect, onClose }: Prop
           catalog={catalog}
           build={build}
           onSelect={(slug) => onSelect(category, slug)}
+          onSwitch={onSwitch}
           onClose={onClose}
         />
       )}
@@ -100,12 +103,14 @@ function PickerBody({
   catalog,
   build,
   onSelect,
+  onSwitch,
   onClose,
 }: {
   category: Category;
   catalog: Catalog;
   build: Build;
   onSelect: (slug: string) => void;
+  onSwitch: (category: Category) => void;
   onClose: () => void;
 }) {
   const meta = CATEGORY_META[category];
@@ -173,7 +178,8 @@ function PickerBody({
 
   return (
     <div className="relative flex h-full flex-col">
-      <header className="border-b border-border px-4 pt-4 pb-3 sm:px-5">
+      <BuildStrip build={build} catalog={catalog} active={category} onSwitch={onSwitch} />
+      <header className="border-b border-border px-4 pt-3 pb-3 sm:px-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id="picker-title" className="font-display text-lg font-bold tracking-tight">
@@ -509,5 +515,76 @@ function Option({
         </span>
       </button>
     </li>
+  );
+}
+
+function BuildStrip({
+  build,
+  catalog,
+  active,
+  onSwitch,
+}: {
+  build: Build;
+  catalog: Catalog;
+  active: Category;
+  onSwitch: (category: Category) => void;
+}) {
+  const activeRef = useRef<HTMLButtonElement>(null);
+  const total = CATEGORIES.reduce((sum, c) => sum + (build[c]?.priceRupees ?? 0), 0);
+  const chosen = CATEGORIES.filter((c) => build[c]).length;
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [active]);
+
+  return (
+    <nav aria-label="Your build" className="border-b border-border bg-surface-2/60 pt-3 pb-2.5">
+      <div className="flex items-baseline justify-between gap-3 px-4 sm:px-5">
+        <p className="text-xs font-semibold tracking-wide text-muted uppercase">Your build · {chosen} of {CATEGORIES.length}</p>
+        <p className="text-xs text-muted tabular-nums">
+          Parts <span className="font-semibold text-foreground">{formatINR(total)}</span>
+        </p>
+      </div>
+      <ol className="mt-2 flex snap-x gap-2 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:thin] sm:px-5">
+        {CATEGORIES.map((c) => {
+          const part = build[c];
+          const current = c === active;
+          const empty = catalog[c].length === 0;
+          return (
+            <li key={c} className="snap-start">
+              <button
+                ref={current ? activeRef : undefined}
+                type="button"
+                onClick={() => onSwitch(c)}
+                disabled={empty}
+                aria-current={current ? "step" : undefined}
+                title={part?.name}
+                className={`flex w-40 flex-col rounded-xl border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:w-44 ${
+                  current
+                    ? "border-accent bg-accent-tint"
+                    : part
+                      ? "border-border bg-surface hover:border-border-strong"
+                      : "border-dashed border-border bg-transparent hover:border-border-strong"
+                }`}
+              >
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-muted uppercase">
+                  {part ? (
+                    <Check className="size-3 text-ok" strokeWidth={3} aria-hidden />
+                  ) : (
+                    <Plus className="size-3" strokeWidth={3} aria-hidden />
+                  )}
+                  {CATEGORY_META[c].short}
+                  {current && <span className="ml-auto font-medium tracking-normal normal-case text-accent-text">Choosing</span>}
+                </span>
+                <span className={`mt-0.5 truncate text-sm leading-snug ${part ? "font-medium" : "text-muted"}`}>
+                  {part ? part.name : empty ? "None listed" : CATEGORY_META[c].required ? "Not chosen" : "Optional"}
+                </span>
+                {part && <span className="text-xs text-muted tabular-nums">{formatINR(part.priceRupees)}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
