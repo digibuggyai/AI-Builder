@@ -31,7 +31,6 @@ const USE: Record<string, string> = {
   vfx: "After Effects, Photoshop and Illustrator",
   ai: "Local models, Python and training",
   architect: "CAD, 3D modelling and visualisation",
-  streaming: "Game and stream from one PC",
   white: "Clean all-white setups",
 };
 
@@ -117,14 +116,6 @@ export const PREBUILD_PAGES: PrebuildPage[] = [
     heading: "Architect PC builds",
     intro: "Workstations for architects that handle CAD, 3D modelling, real-time visualisation and GPU-accelerated rendering without slowing down.",
     keywords: ["architect PC build India", "PC for AutoCAD and Revit", "workstation for architects", "rendering PC Delhi"],
-  },
-  {
-    path: "streaming-pc",
-    range: "streaming",
-    title: "Streaming PC Build in India",
-    heading: "Streaming PC build",
-    intro: "One PC to game and stream at the same time, with an Intel Core Ultra processor and NVENC encoding on the graphics card.",
-    keywords: ["streaming PC build India", "PC for gaming and streaming"],
   },
   {
     path: "white-pc",

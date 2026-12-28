@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/pro", destination: "/beginner", permanent: true },
+      { source: "/builds/streaming-pc", destination: "/builds/gaming-pc", permanent: true },
+      { source: "/quotation/streaming-pro", destination: "/builds/gaming-pc", permanent: true },
     ];
   },
   partialPrefetching: true,

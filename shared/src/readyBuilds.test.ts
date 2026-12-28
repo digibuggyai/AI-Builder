@@ -24,7 +24,7 @@ describe("ready build part matching", () => {
   it("every build points at known parts", () => {
     const ids = new Set(BUILD_PARTS.map((p) => p.id));
     for (const build of READY_BUILDS) for (const id of Object.values(build.parts)) expect(ids.has(id), `${build.id}: ${id}`).toBe(true);
-    expect(READY_BUILDS).toHaveLength(28);
+    expect(READY_BUILDS).toHaveLength(27);
   });
 
   it("keeps the ATX B850 board apart from the B850M", () => {

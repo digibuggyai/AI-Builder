@@ -9,7 +9,7 @@ import { SITE } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Custom PC Builds in India by Use and Budget",
   description:
-    "Ready custom PC builds from Digibuggy for gaming, video editing, 3D, VFX, AI and streaming, from ₹1.1 lakh. Every build is compatibility checked, assembled in Nehru Place, Delhi, with a 3-year warranty.",
+    "Ready custom PC builds from Digibuggy for gaming, video editing, 3D, VFX, AI and architecture, from ₹1.1 lakh. Every build is compatibility checked, assembled in Nehru Place, Delhi, with a 3-year warranty.",
   keywords: ["custom PC build India", "PC builds by budget", "prebuilt PC Delhi", "AI PC builder", "Digibuggy builds"],
   alternates: { canonical: "/builds" },
 };

@@ -14,7 +14,7 @@ const RANGES: Record<UseCaseId, string[]> = {
   "gaming-1080p": ["budget", "gaming"],
   "gaming-1440p": ["gaming", "white"],
   "gaming-4k": ["gaming", "white"],
-  streaming: ["streaming", "gaming"],
+  streaming: ["gaming", "white"],
   "video-editing": ["editing", "content"],
   "3d-design": ["3d", "vfx", "architect"],
   "ai-ml": ["ai"],
