@@ -2,7 +2,8 @@
 
 import {
   brandRank,
-  problemsIfChosen,
+  buildRules,
+  choiceImpact,
   type Build,
   type Catalog,
   type Category,
@@ -13,6 +14,7 @@ import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { activeCount, applyFilters, FACETS, facetViews, toggle, type FacetView, type PriceRange, type Selected } from "@/lib/filters";
 import { CATEGORY_META, formatINR, specChips } from "@/lib/parts";
+import { RuleList } from "./PartSlot";
 
 type Part = PartByCategory[Category];
 type Sort = "recommended" | "price-asc" | "price-desc" | "name" | "stock";
@@ -129,11 +131,13 @@ function PickerBody({
 
   const views = useMemo(() => facetViews(searched, category, selected, range), [searched, category, selected, range]);
 
-  const { fits, noFit } = useMemo(() => {
-    const rows = applyFilters(searched, category, selected, range).map((part) => ({
-      part,
-      problems: problemsIfChosen(build, category, part),
-    }));
+  const rules = useMemo(() => buildRules(build).filter((r) => r.target === category), [build, category]);
+
+  const { fits, swaps, noFit } = useMemo(() => {
+    const rows = applyFilters(searched, category, selected, range).map((part) => {
+      const impact = choiceImpact(build, category, part);
+      return { part, problems: impact.blocking, removes: impact.blocking.length ? [] : impact.removes };
+    });
     const price = (p: Part) => p.priceRupees ?? Infinity;
     rows.sort((a, b) => {
       if (sort === "name") return a.part.name.localeCompare(b.part.name);
@@ -143,11 +147,15 @@ function PickerBody({
         return Number(b.part.inStock) - Number(a.part.inStock) || brandRank(category, a.part) - brandRank(category, b.part) || price(a.part) - price(b.part);
       return price(a.part) - price(b.part);
     });
-    return { fits: rows.filter((r) => r.problems.length === 0), noFit: rows.filter((r) => r.problems.length > 0) };
+    return {
+      fits: rows.filter((r) => r.problems.length === 0 && r.removes.length === 0),
+      swaps: rows.filter((r) => r.problems.length === 0 && r.removes.length > 0),
+      noFit: rows.filter((r) => r.problems.length > 0),
+    };
   }, [searched, category, selected, range, sort, build]);
 
   const filterCount = activeCount(selected, range);
-  const shown = fits.length + (onlyFits ? 0 : noFit.length);
+  const shown = fits.length + swaps.length + (onlyFits ? 0 : noFit.length);
   const clearAll = () => {
     setSelected({});
     setRange({ min: null, max: null });
@@ -174,8 +182,13 @@ function PickerBody({
             <p className="mt-0.5 text-sm text-muted">
               {parts.length === 0
                 ? "None listed yet"
-                : `${fits.length} fit your build${noFit.length > 0 ? ` · ${noFit.length} don't` : ""}`}
+                : `${fits.length} fit your build${swaps.length > 0 ? ` · ${swaps.length} with a swap` : ""}${noFit.length > 0 ? ` · ${noFit.length} don't` : ""}`}
             </p>
+            {rules.length > 0 && parts.length > 0 && (
+              <div className="mt-2">
+                <RuleList rules={rules} lead="Showing parts with" />
+              </div>
+            )}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-foreground">
             <X className="size-5" aria-hidden />
@@ -288,6 +301,20 @@ function PickerBody({
               <Option key={part.slug} category={category} part={part} problems={[]} selected={part.slug === selectedSlug} onSelect={onSelect} />
             ))}
           </ul>
+
+          {swaps.length > 0 && (
+            <>
+              <div className="sticky top-0 border-y border-border bg-surface-2 px-5 py-2">
+                <p className="text-xs font-medium">Fits if we swap a part</p>
+                <p className="text-xs text-muted">Picking one of these takes out a part you chose later. You can undo it.</p>
+              </div>
+              <ul className="divide-y divide-border">
+                {swaps.map(({ part, removes }) => (
+                  <Option key={part.slug} category={category} part={part} problems={[]} removes={removes} selected={part.slug === selectedSlug} onSelect={onSelect} />
+                ))}
+              </ul>
+            </>
+          )}
 
           {!onlyFits && noFit.length > 0 && (
             <>
@@ -431,12 +458,14 @@ function Option({
   category,
   part,
   problems,
+  removes = [],
   selected,
   onSelect,
 }: {
   category: Category;
   part: Part;
   problems: Issue[];
+  removes?: Category[];
   selected: boolean;
   onSelect: (slug: string) => void;
 }) {
@@ -458,6 +487,11 @@ function Option({
               {p.message}
             </span>
           ))}
+          {removes.length > 0 && (
+            <span className="mt-1 block text-xs text-warn">
+              Takes out your {removes.map((c) => CATEGORY_META[c].noun).join(" and ")}, it won&apos;t fit with this
+            </span>
+          )}
         </span>
         <span className="flex flex-col items-end gap-1 text-right">
           <span className={`tabular-nums text-sm font-semibold ${part.priceRupees == null ? "text-muted" : ""}`}>{formatINR(part.priceRupees)}</span>

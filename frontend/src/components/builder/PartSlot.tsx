@@ -1,4 +1,4 @@
-import type { Category, Issue, PartByCategory } from "@pcb/shared";
+import type { Category, Issue, PartByCategory, Rule } from "@pcb/shared";
 import { ArrowUpRight, X } from "lucide-react";
 import { CATEGORY_META, formatINR, specChips } from "@/lib/parts";
 
@@ -7,11 +7,12 @@ type Props = {
   part?: PartByCategory[Category];
   available: number;
   issues: Issue[];
+  rules?: Rule[];
   onChoose: () => void;
   onRemove: () => void;
 };
 
-export function PartSlot({ category, part, available, issues, onChoose, onRemove }: Props) {
+export function PartSlot({ category, part, available, issues, rules = [], onChoose, onRemove }: Props) {
   const meta = CATEGORY_META[category];
   const hasError = issues.some((i) => i.level === "error");
   const hasWarning = !hasError && issues.some((i) => i.level === "warning");
@@ -33,6 +34,8 @@ export function PartSlot({ category, part, available, issues, onChoose, onRemove
           <p className="leading-snug font-medium">{part.name}</p>
           <p className="mt-1 tabular-nums text-xs text-muted">{specChips(category, part).join("  ·  ")}</p>
         </div>
+      ) : available > 0 && rules.length > 0 ? (
+        <RuleList rules={rules} />
       ) : (
         <p className="text-sm text-muted">{available === 0 ? "No parts listed yet." : meta.hint}</p>
       )}
@@ -83,5 +86,23 @@ export function PartSlot({ category, part, available, issues, onChoose, onRemove
         )}
       </div>
     </li>
+  );
+}
+
+export function RuleList({ rules, lead = "Must match" }: { rules: Rule[]; lead?: string }) {
+  const sources = [...new Set(rules.map((r) => CATEGORY_META[r.from].noun))];
+  const by = sources.length > 1 ? `${sources.slice(0, -1).join(", ")} and ${sources.at(-1)}` : sources[0];
+  return (
+    <div className="min-w-0">
+      <p className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs font-medium text-muted">{lead}</span>
+        {rules.map((r) => (
+          <span key={`${r.from}:${r.text}`} className="rounded-md border border-border bg-surface-2 px-1.5 py-0.5 text-xs font-medium tabular-nums">
+            {r.text}
+          </span>
+        ))}
+      </p>
+      <p className="mt-1 text-xs text-dim">Set by your {by}</p>
+    </div>
   );
 }

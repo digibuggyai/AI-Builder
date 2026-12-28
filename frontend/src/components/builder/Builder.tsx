@@ -1,13 +1,16 @@
 "use client";
 
 import {
+  buildRules,
   CATEGORIES,
   checkBuild,
+  choiceImpact,
   estimateWattage,
   type Build,
   type Catalog,
   type Category,
   type PartBase,
+  type PartByCategory,
 } from "@pcb/shared";
 import { Cpu as CpuIcon, Tag, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -80,6 +83,7 @@ export function Builder({ catalog }: { catalog: Catalog }) {
   }, [selection, catalog]);
 
   const issues = useMemo(() => checkBuild(build), [build]);
+  const rules = useMemo(() => buildRules(build), [build]);
   const total = CATEGORIES.reduce((sum, c) => sum + (build[c]?.priceRupees ?? 0), 0);
   const wattage = estimateWattage(build);
   const chosen = CATEGORIES.filter((c) => build[c]).length;
@@ -88,17 +92,37 @@ export function Builder({ catalog }: { catalog: Catalog }) {
 
   const choose = (category: Category, slug: string) => {
     const part = (catalog[category] as PartBase[]).find((p) => p.slug === slug);
-    const replacing = Boolean(selection[category]);
-    const next = { ...selection, [category]: slug };
+    if (!part) return;
+    const before = selection;
+    const replacing = Boolean(before[category]);
+    const { removes, blocking } = choiceImpact(build, category, part as PartByCategory[Category]);
+    const dropped = blocking.length === 0 ? removes : [];
+    const next = { ...before, [category]: slug };
+    for (const c of dropped) delete next[c];
     setSelection(next);
-    const following = replacing ? undefined : FILL_ORDER.slice(FILL_ORDER.indexOf(category) + 1).find((c) => !next[c]);
+    const following = dropped.length
+      ? FILL_ORDER.find((c) => dropped.includes(c))
+      : replacing
+        ? undefined
+        : FILL_ORDER.slice(FILL_ORDER.indexOf(category) + 1).find((c) => !next[c]);
     setPicking(following ?? null);
-    if (part) {
-      toast.success(
-        replacing ? `${CATEGORY_META[category].label} changed` : `${CATEGORY_META[category].label} added`,
-        following ? `Next: choose a ${CATEGORY_META[following].noun}` : part.name,
-      );
+    const label = CATEGORY_META[category].label;
+    if (dropped.length) {
+      const names = dropped.map((c) => CATEGORY_META[c].noun);
+      const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+      toast.info(`${label} ${replacing ? "changed" : "added"}`, `We took out your ${list}, it didn't fit. Pick a new one.`, {
+        label: "Undo",
+        run: () => {
+          setSelection(before);
+          setPicking(null);
+        },
+      });
+      return;
     }
+    toast.success(
+      replacing ? `${label} changed` : `${label} added`,
+      following ? `Next: choose a ${CATEGORY_META[following].noun}` : part.name,
+    );
   };
   const startWith = (p: "Intel" | "AMD") => {
     setPlatform(p);
@@ -193,6 +217,7 @@ export function Builder({ catalog }: { catalog: Catalog }) {
                     category={c}
                     part={build[c]}
                     available={catalog[c].length}
+                    rules={rules.filter((r) => r.target === c)}
                     issues={issues.filter((i) => i.parts.includes(c) && build[c])}
                     onChoose={() => setPicking(c)}
                     onRemove={() => remove(c)}

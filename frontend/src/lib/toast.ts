@@ -1,5 +1,6 @@
 export type ToastKind = "success" | "error" | "info";
-export type Toast = { id: number; kind: ToastKind; title: string; text?: string };
+export type ToastAction = { label: string; run: () => void };
+export type Toast = { id: number; kind: ToastKind; title: string; text?: string; action?: ToastAction };
 
 type Listener = (toasts: Toast[]) => void;
 
@@ -16,19 +17,20 @@ export function dismiss(id: number) {
   emit();
 }
 
-function push(kind: ToastKind, title: string, text?: string) {
+function push(kind: ToastKind, title: string, text?: string, action?: ToastAction) {
   const id = nextId++;
-  toasts = [...toasts.slice(-2), { id, kind, title, text }];
+  toasts = [...toasts.slice(-2), { id, kind, title, text, action }];
   emit();
   const mobile = typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
-  setTimeout(() => dismiss(id), kind === "error" ? (mobile ? 4500 : 6000) : mobile ? 2200 : 3500);
+  const long = kind === "error" || action;
+  setTimeout(() => dismiss(id), long ? (mobile ? 5000 : 7000) : mobile ? 2200 : 3500);
   return id;
 }
 
 export const toast = {
-  success: (title: string, text?: string) => push("success", title, text),
-  error: (title: string, text?: string) => push("error", title, text),
-  info: (title: string, text?: string) => push("info", title, text),
+  success: (title: string, text?: string, action?: ToastAction) => push("success", title, text, action),
+  error: (title: string, text?: string, action?: ToastAction) => push("error", title, text, action),
+  info: (title: string, text?: string, action?: ToastAction) => push("info", title, text, action),
 };
 
 export function subscribe(listener: Listener) {

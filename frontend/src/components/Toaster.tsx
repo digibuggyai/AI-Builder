@@ -26,13 +26,25 @@ export function Toaster() {
           <div
             key={t.id}
             role={t.kind === "error" ? "alert" : "status"}
-            className="toast-in flex w-full max-w-sm items-start gap-3 rounded-2xl border border-border bg-surface/95 px-3.5 py-2.5 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)] backdrop-blur sm:pointer-events-auto sm:p-3.5 sm:pr-2"
+            className={`toast-in flex w-full max-w-sm items-start gap-3 rounded-2xl ${t.action ? "pointer-events-auto" : ""} border border-border bg-surface/95 px-3.5 py-2.5 shadow-[0_18px_40px_-18px_rgb(0_0_0/0.35)] backdrop-blur sm:pointer-events-auto sm:p-3.5 sm:pr-2`}
           >
             <Icon className={`mt-0.5 size-5 shrink-0 ${tone}`} aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">{t.title}</p>
               {t.text && <p className="mt-0.5 hidden text-sm text-muted sm:block">{t.text}</p>}
             </div>
+            {t.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  t.action!.run();
+                  dismiss(t.id);
+                }}
+                className="shrink-0 self-center rounded-lg px-2.5 py-1.5 text-sm font-semibold text-accent-text hover:bg-surface-2"
+              >
+                {t.action.label}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => dismiss(t.id)}

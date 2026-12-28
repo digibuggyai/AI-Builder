@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./check";
+export * from "./fit";
 export * from "./profiles";
 export * from "./scores";
 export * from "./recommend";

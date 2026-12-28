@@ -1,7 +1,7 @@
 "use client";
 
-import { CATEGORIES, type Build, type Issue } from "@pcb/shared";
-import { Download, Link2 } from "lucide-react";
+import { CATEGORIES, fitChecks, type Build, type FitCheck, type Issue } from "@pcb/shared";
+import { Check, CircleAlert, Download, Info, Link2, TriangleAlert } from "lucide-react";
 import { BuildStage } from "@/components/stage/BuildStage";
 import { CATEGORY_META, formatINR, priceSummary, quotePath } from "@/lib/parts";
 import { SITE } from "@/lib/site";
@@ -18,10 +18,6 @@ type Props = {
 };
 
 export function Summary({ build, issues, total, wattage, chosen, onReset }: Props) {
-  const errors = issues.filter((i) => i.level === "error");
-  const warnings = issues.filter((i) => i.level === "warning");
-  const notes = issues.filter((i) => i.level === "info");
-  const problems = errors.length + warnings.length;
   const psu = build.psu;
   const load = psu ? Math.round((wattage / psu.wattage) * 100) : null;
   const barColour = load == null ? "" : load >= 100 ? "bg-error" : load > 77 ? "bg-warn" : "bg-ok";
@@ -66,39 +62,7 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
           )}
         </div>
 
-        <section className="border-t border-border px-4 py-3" aria-live="polite">
-          <h3 className="text-sm font-semibold">Compatibility</h3>
-          {chosen < 2 && issues.length === 0 ? (
-            <p className="mt-1.5 text-sm text-muted">Add two or more parts to check them against each other.</p>
-          ) : problems === 0 ? (
-            <p className="mt-1.5 text-sm text-ok">✓ No problems found.</p>
-          ) : (
-            <ul className="mt-2 space-y-2 text-sm">
-              {errors.map((i) => (
-                <li key={i.code} className="flex gap-2">
-                  <span className="tabular-nums text-error">✗</span>
-                  <span>{i.message}</span>
-                </li>
-              ))}
-              {warnings.map((i) => (
-                <li key={i.code} className="flex gap-2 text-muted">
-                  <span className="tabular-nums text-warn">!</span>
-                  <span>{i.message}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {notes.length > 0 && (
-            <div className="mt-3 rounded-lg bg-surface-2 px-3 py-2.5">
-              <p className="text-xs font-semibold">Our team will confirm in store</p>
-              <ul className="mt-1 space-y-1 text-xs text-muted">
-                {notes.map((i) => (
-                  <li key={i.code}>{i.message}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
+        <FitList build={build} issues={issues} />
 
         <section className="border-t border-border px-4 py-3">
           <div className="flex items-baseline justify-between text-sm">
@@ -155,5 +119,65 @@ export function Summary({ build, issues, total, wattage, chosen, onReset }: Prop
         Final prices are confirmed at our {SITE.store} store. Assembly {formatINR(SITE.assemblyRupees)} · {SITE.warrantyYears}-year warranty.
       </p>
     </aside>
+  );
+}
+
+const MARK: Record<Exclude<FitCheck["status"], "waiting">, { Icon: typeof Check; tone: string }> = {
+  pass: { Icon: Check, tone: "bg-ok-tint text-ok" },
+  error: { Icon: CircleAlert, tone: "bg-error-tint text-error" },
+  warning: { Icon: TriangleAlert, tone: "bg-warn-tint text-warn" },
+  info: { Icon: Info, tone: "bg-surface-2 text-accent-text" },
+};
+
+function FitList({ build, issues }: { build: Build; issues: Issue[] }) {
+  const checks = fitChecks(build, issues);
+  const ready = checks.filter((c) => c.status !== "waiting");
+  const waiting = checks.filter((c) => c.status === "waiting");
+  const errors = ready.filter((c) => c.status === "error").length;
+  const order = { error: 0, warning: 1, info: 2, pass: 3, waiting: 4 };
+  const sorted = [...ready].sort((a, b) => order[a.status] - order[b.status]);
+  const missing = [...new Set(waiting.flatMap((c) => c.missing))].filter((c) => CATEGORY_META[c].required);
+  const nouns = missing.map((c) => CATEGORY_META[c].noun);
+  const list = nouns.length > 1 ? `${nouns.slice(0, -1).join(", ")} and ${nouns.at(-1)}` : nouns[0];
+
+  return (
+    <section className="border-t border-border px-4 py-3" aria-live="polite">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-sm font-semibold">Compatibility</h3>
+        {ready.length > 0 && (
+          <span className={`text-xs tabular-nums ${errors ? "text-error" : "text-muted"}`}>
+            {errors ? `${errors} to fix · ` : ""}
+            {ready.length} of {checks.length} checked
+          </span>
+        )}
+      </div>
+      {ready.length === 0 ? (
+        <p className="mt-1.5 text-sm text-muted">Add two or more parts and we&apos;ll check each pair against the other.</p>
+      ) : (
+        <ul className="mt-2.5 space-y-2.5">
+          {sorted.map((c) => {
+            const { Icon, tone } = MARK[c.status as keyof typeof MARK];
+            return (
+              <li key={c.id} className="flex gap-2.5">
+                <span className={`mt-px grid size-5 shrink-0 place-items-center rounded-full ${tone}`}>
+                  <Icon className="size-3" strokeWidth={3} aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm leading-snug font-medium">{c.label}</span>
+                  <span className={`block text-xs leading-snug ${c.status === "error" ? "text-error" : "text-muted"}`}>
+                    {c.detail}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {ready.length > 0 && missing.length > 0 && (
+        <p className="mt-3 border-t border-dashed border-border pt-2.5 text-xs text-muted">
+          {waiting.length} more {waiting.length === 1 ? "check" : "checks"} once you add a {list}.
+        </p>
+      )}
+    </section>
   );
 }
