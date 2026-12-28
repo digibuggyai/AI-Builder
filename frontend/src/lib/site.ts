@@ -6,9 +6,17 @@ export const SITE = {
   description:
     "Digibuggy AI PC Builder: build a custom PC online in India. AI picks compatible parts for gaming, editing and AI work, checks socket, memory, power and case fit, and shows live prices in rupees. Pick it up from our Nehru Place store with a 3-year warranty.",
   phone: { display: "+91 93114 47394", href: "tel:+919311447394" },
+  storePhone: { display: "+91 92176 67394", href: "tel:+919217667394" },
   whatsapp: "https://wa.me/919311447394",
   email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "sales@digibuggy.com",
-  address: { street: "207, Mansarovar Building, 90 Nehru Place", city: "New Delhi", postalCode: "110019" },
+  address: { street: "207, Second Floor, Mansarovar Building, 90 Nehru Place", city: "New Delhi", postalCode: "110019" },
+  directions: "https://maps.app.goo.gl/ZedvpnrcnEBxHKpU8",
+  social: {
+    facebook: "https://www.facebook.com/digibuggy",
+    instagram: "https://www.instagram.com/digibuggy/",
+    youtube: "https://www.youtube.com/@digibuggy",
+    linkedin: "https://www.linkedin.com/company/digibuggy",
+  },
   store: "Nehru Place, New Delhi",
   hours: "Mon–Sat, 11 AM – 7 PM",
   warrantyYears: 3,
@@ -60,7 +68,7 @@ export const storeSchema = {
           closes: "19:00",
         },
       ],
-      sameAs: ["https://digibuggy.com"],
+      sameAs: ["https://digibuggy.com", "https://www.facebook.com/digibuggy", "https://www.instagram.com/digibuggy/", "https://www.youtube.com/@digibuggy", "https://www.linkedin.com/company/digibuggy"],
       contactPoint: { "@type": "ContactPoint", telephone: "+91-9311447394", contactType: "sales", areaServed: "IN", availableLanguage: ["English", "Hindi"] },
     },
     {
