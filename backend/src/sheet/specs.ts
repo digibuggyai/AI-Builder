@@ -1,4 +1,5 @@
 import type { Case, Category, Cooler, Cpu, FormFactor, Gpu, MemoryType, Monitor, Motherboard, PartBase, Psu, Ram, Storage } from "@pcb/shared";
+import { CASE_FITS, COOLER_FITS, findFit, GPU_FITS, slotsFor } from "./library";
 import type { Specs } from "./read";
 
 export type SheetRow = {
@@ -224,7 +225,7 @@ const GPU_TABLE: [RegExp, string, number, number][] = [
   [/RX ?9070 ?XT/, "RX 9070 XT", 304, 750],
   [/RX ?9070/, "RX 9070", 220, 650],
   [/RX ?9060 ?XT/, "RX 9060 XT", 160, 500],
-  [/RX ?9050/, "RX 9050", 130, 450],
+  [/RX ?9050/, "RX 9050", 92, 450],
   [/RX ?7600/, "RX 7600", 165, 550],
 ];
 
@@ -239,6 +240,7 @@ function toGpu(base: PartBase, raw: string, s: S): Gpu | null {
   const recommendedPsuW = num(s, "recommendedPsuW") ?? hit?.[3];
   const chipset = hit?.[1] ?? str(s, "chipset");
   if (!chipset || tdpW == null || recommendedPsuW == null) return null;
+  const fit = findFit(GPU_FITS, raw);
   const maker = str(s, "chipMaker")?.toUpperCase();
   const chipMaker: Gpu["chipMaker"] =
     maker === "AMD" ? "AMD" : maker === "INTEL" ? "Intel" : maker === "NVIDIA" ? "NVIDIA" : /^RX|RADEON/i.test(chipset) ? "AMD" : /^ARC/i.test(chipset) ? "Intel" : "NVIDIA";
@@ -248,8 +250,8 @@ function toGpu(base: PartBase, raw: string, s: S): Gpu | null {
     chipMaker,
     chipset,
     vramGb: vramGb ?? (chipset === "RTX 5070" ? 12 : 8),
-    lengthMm: num(s, "lengthMm"),
-    slotWidth: str(s, "slotWidth"),
+    lengthMm: num(s, "lengthMm") ?? fit?.lengthMm ?? null,
+    slotWidth: str(s, "slotWidth") ?? (fit ? slotsFor(fit.thicknessMm) : null),
     tdpW,
     recommendedPsuW,
     powerConnectors: str(s, "powerConnectors"),
@@ -304,10 +306,11 @@ function toMotherboard(base: PartBase, raw: string, s: S): Motherboard | null {
 function toRam(base: PartBase, raw: string, s: S): Ram | null {
   const up = raw.toUpperCase();
   if (/\bLT\b|SO-?DIMM|LAPTOP|NOTEBOOK/.test(up)) return null;
-  const kit = up.match(/(\d)\s*X\s*(\d{1,3})\s*GB|(\d{1,3})\s*GB?\s*X\s*(\d)|\((\d{1,3})\s*X\s*(\d)\)/);
+  const kit = up.match(/(\d)\s*X\s*(\d{1,3})\s*GB|(\d{1,3})\s*GB?\s*X\s*(\d)(?![A-Z0-9])|\((\d{1,3})\s*X\s*(\d)\)/);
+  const corsairKit = up.match(/\bCM[A-Z]\d{1,3}GX[45]M(\d)[A-Z]/);
   const total = up.match(/(\d{1,3})\s*GB/);
   const speed = up.match(/(?<![\d.])(2[1-9]\d{2}|[3-9]\d{3})\s*(?:MHZ|MT\/S)/) ?? up.match(/(?<![\dA-Z.])(2[1-9]\d{2}|[3-9]\d{3})(?!\d)/);
-  let modules = 1;
+  let modules = corsairKit ? Number(corsairKit[1]) : 1;
   let capacity = total ? Number(total[1]) : null;
   if (kit) {
     const [count, each] = kit[1] ? [kit[1], kit[2]] : kit[3] ? [kit[4], kit[3]] : [kit[6], kit[5]];
@@ -424,12 +427,13 @@ function toCooler(base: PartBase, raw: string, s: S): Cooler | null {
     : /LIQUID|\bAIO\b|CORELIQUID|NAUTILUS|VORTEX|MYSTIQUE|\bL[EMT]\d{3}\b/.test(up);
   const rad = up.match(/\b(120|240|280|360|420)(?:\s*MM)?\b/);
   const sockets = strs(s, "sockets")?.map(socketOf).filter((x): x is string => x != null);
+  const fit = findFit(COOLER_FITS, raw);
   return {
     ...base,
     type: liquid ? "Liquid" : "Air",
     sockets: sockets?.length ? sockets : MODERN_SOCKETS,
-    tdpRatingW: num(s, "tdpRatingW"),
-    heightMm: liquid ? null : num(s, "heightMm"),
+    tdpRatingW: num(s, "tdpRatingW") ?? fit?.tdpRatingW ?? null,
+    heightMm: liquid ? null : (num(s, "heightMm") ?? fit?.heightMm ?? null),
     radiatorMm: liquid ? (num(s, "radiatorMm") ?? (rad ? Number(rad[1]) : null)) : null,
   };
 }
@@ -446,15 +450,16 @@ function toCase(base: PartBase, raw: string, s: S): Case {
         : /\bATX\b/.test(up)
           ? ["ATX", "Micro-ATX", "Mini-ITX"]
           : null;
+  const fit = findFit(CASE_FITS, raw);
   const psuSheet = strs(s, "psuSupport")?.map((p) => (/SFX/i.test(p) ? "SFX" : "ATX") as "ATX" | "SFX");
   const color = str(s, "color") ?? (/WHITE|SNOW/.test(up) ? "White" : /BLACK/.test(up) ? "Black" : /GR[AE]Y|TITANIUM|SILVER/.test(up) ? "Grey" : null);
   return {
     ...base,
-    motherboardSupport: fromSheet?.length ? fromSheet : guess,
+    motherboardSupport: fromSheet?.length ? fromSheet : (fit?.motherboardSupport ?? guess),
     psuSupport: psuSheet?.length ? [...new Set(psuSheet)] : /\bSFX\b/.test(up) && !/\bATX\b/.test(up) ? ["SFX"] : ["ATX", "SFX"],
-    maxGpuLengthMm: num(s, "maxGpuLengthMm"),
-    maxCoolerHeightMm: num(s, "maxCoolerHeightMm"),
-    radiatorSupportMm: nums(s, "radiatorSupportMm"),
+    maxGpuLengthMm: num(s, "maxGpuLengthMm") ?? fit?.maxGpuLengthMm ?? null,
+    maxCoolerHeightMm: num(s, "maxCoolerHeightMm") ?? fit?.maxCoolerHeightMm ?? null,
+    radiatorSupportMm: nums(s, "radiatorSupportMm") ?? fit?.radiatorSupportMm ?? null,
     drives25: num(s, "drives25") ?? 0,
     drives35: num(s, "drives35") ?? 0,
     color,

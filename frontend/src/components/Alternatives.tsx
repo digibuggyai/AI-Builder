@@ -2,17 +2,19 @@
 
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { formatINR } from "@/lib/parts";
-import type { Alternatives as Alts } from "@/lib/upgrades";
+import type { Alternatives as Alts, SpeedFor } from "@/lib/upgrades";
 
 type Named = { slug: string; name: string };
 
 export function Alternatives<T extends Named>({
   alternatives,
   noun,
+  speedFor = "gaming",
   onChoose,
 }: {
   alternatives: Alts<T>;
   noun: string;
+  speedFor?: SpeedFor;
   onChoose: (slug: string) => void;
 }) {
   const { upgrade, downgrade } = alternatives;
@@ -57,7 +59,7 @@ export function Alternatives<T extends Named>({
         </button>
       )}
       <p className="text-xs text-dim sm:col-span-2">
-        Speed is our estimate for this kind of use. Every option shown fits the rest of your {noun === "processor" ? "build" : "parts"}.
+        Speed is our estimate {speedFor === "work" ? "for editing, rendering and AI work" : "for gaming"}, from published benchmarks. Every option shown is in stock and fits the rest of your {noun === "processor" ? "build" : "parts"}.
       </p>
     </div>
   );

@@ -1,7 +1,7 @@
 import { brandFactor, brandRank } from "./brands";
 import { checkBuild, problemsIfChosen } from "./check";
 import { USE_CASES, type UseCase, type UseCaseId } from "./profiles";
-import { cpuScore, gpuScore } from "./scores";
+import { cpuScore, gpuScore, gpuWorkScore } from "./scores";
 import type { Build, Catalog, Category, Cooler, Cpu, Gpu, Issue, Monitor, Motherboard, PartByCategory, Psu, Ram, Storage } from "./types";
 
 type AnyPart = PartByCategory[Category];
@@ -108,7 +108,7 @@ function rankedPairs(catalog: Catalog, useCase: UseCase, prebook: boolean): Pair
 
   const maxCpu = Math.max(1, ...cpus.map((c) => cpuScore(c, useCase.gaming)));
   const maxGpuPrice = Math.max(1, ...gpus.map((g) => g?.priceRupees ?? 0));
-  const gpuValue = (g: Gpu) => gpuScore(g) ?? ((g.priceRupees ?? 0) / maxGpuPrice) * 100;
+  const gpuValue = (g: Gpu) => (useCase.gaming ? gpuScore(g) : gpuWorkScore(g)) ?? ((g.priceRupees ?? 0) / maxGpuPrice) * 100;
   const maxGpu = Math.max(1, ...gpus.map((g) => (g ? gpuValue(g) : 0)));
 
   const pairs: Pair[] = [];

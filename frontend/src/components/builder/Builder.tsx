@@ -19,7 +19,7 @@ import { CATEGORY_META, formatINR, priceSummary } from "@/lib/parts";
 import { toast } from "@/lib/toast";
 import { ImportPanel } from "./ImportPanel";
 import { Alternatives } from "@/components/Alternatives";
-import { cpuAlternatives, gpuAlternatives } from "@/lib/upgrades";
+import { cpuAlternatives, gpuAlternatives, type SpeedFor } from "@/lib/upgrades";
 import { PartPicker, presetBrand, presetPlatform } from "./PartPicker";
 import { PartSlot } from "./PartSlot";
 import { Summary } from "./Summary";
@@ -48,6 +48,7 @@ export function Builder({ catalog }: { catalog: Catalog }) {
     return start;
   });
   const [picking, setPicking] = useState<Category | null>(null);
+  const [speedFor, setSpeedFor] = useState<SpeedFor>("gaming");
   const [platform, setPlatform] = useState<"Intel" | "AMD" | null>(null);
   const [brand, setBrand] = useState<string | null>(() => {
     const wanted = searchParams.get("brand");
@@ -129,8 +130,8 @@ export function Builder({ catalog }: { catalog: Catalog }) {
     presetPlatform(p);
     setPicking("cpu");
   };
-  const cpuAlts = build.cpu ? cpuAlternatives(catalog, build, build.cpu, Boolean(build.gpu)) : null;
-  const gpuAlts = build.gpu ? gpuAlternatives(catalog, build, build.gpu) : null;
+  const cpuAlts = build.cpu ? cpuAlternatives(catalog, build, build.cpu, speedFor) : null;
+  const gpuAlts = build.gpu ? gpuAlternatives(catalog, build, build.gpu, speedFor) : null;
   const clearAll = () => {
     setSelection({});
     toast.info("Build cleared", "Start again by adding any part.");
@@ -226,16 +227,40 @@ export function Builder({ catalog }: { catalog: Catalog }) {
               </ul>
               {group.title === "Core" && (cpuAlts?.upgrade || cpuAlts?.downgrade || gpuAlts?.upgrade || gpuAlts?.downgrade) && (
                 <div className="mt-3 space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-medium text-muted">Suggest parts for</span>
+                    <div role="radiogroup" aria-label="Judge speed for" className="inline-flex rounded-lg border border-border bg-surface p-0.5">
+                      {(
+                        [
+                          ["gaming", "Gaming"],
+                          ["work", "Editing, 3D and AI"],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          role="radio"
+                          aria-checked={speedFor === id}
+                          onClick={() => setSpeedFor(id)}
+                          className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                            speedFor === id ? "bg-navy text-white" : "text-muted hover:text-foreground"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   {cpuAlts && (cpuAlts.upgrade || cpuAlts.downgrade) && (
                     <div>
                       <h3 className="mb-1.5 text-xs font-medium text-muted">Other processors that fit</h3>
-                      <Alternatives alternatives={cpuAlts} noun="processor" onChoose={(slug) => choose("cpu", slug)} />
+                      <Alternatives alternatives={cpuAlts} noun="processor" speedFor={speedFor} onChoose={(slug) => choose("cpu", slug)} />
                     </div>
                   )}
                   {gpuAlts && (gpuAlts.upgrade || gpuAlts.downgrade) && (
                     <div>
                       <h3 className="mb-1.5 text-xs font-medium text-muted">Other graphics cards that fit</h3>
-                      <Alternatives alternatives={gpuAlts} noun="graphics card" onChoose={(slug) => choose("gpu", slug)} />
+                      <Alternatives alternatives={gpuAlts} noun="graphics card" speedFor={speedFor} onChoose={(slug) => choose("gpu", slug)} />
                     </div>
                   )}
                 </div>
