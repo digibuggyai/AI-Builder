@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Box, Check, ChevronDown, Fan, Headset, ListChecks, MapPin, MemoryStick, Plug, ShieldCheck, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Box, Check, ChevronDown, Fan, Headset, ListChecks, MemoryStick, Plug, ShieldCheck, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -126,10 +126,7 @@ function Hero() {
       />
       <div className="hero-grid mx-auto grid max-w-6xl grid-cols-1 gap-12 px-5 pt-28 pb-16 sm:pt-32 lg:min-h-[min(100svh,880px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,450px)] lg:items-center lg:gap-12 lg:pt-24 lg:pb-14">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-gold uppercase ring-1 ring-gold/35">
-            <MapPin className="size-3.5" aria-hidden /> AI PC Builder · {SITE.store}
-          </p>
-          <h1 className="mt-6 font-display text-[clamp(36px,4.3vw,58px)] leading-[1.04] font-bold tracking-[-0.025em] text-balance">
+          <h1 className="font-display text-[clamp(36px,4.3vw,58px)] leading-[1.04] font-bold tracking-[-0.025em] text-balance">
             Build a PC that <span className="text-gold">works the first time.</span>
           </h1>
           <p className="mt-5 max-w-md text-[#d5dde8]">
@@ -236,12 +233,6 @@ function CompatibilityReport() {
             placeholder="blur"
             className="scale-[1.3] object-cover object-[62%_55%]"
           />
-          <span className="absolute top-4 right-4 inline-flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-xs font-semibold text-navy shadow-lg">
-            <span className="grid size-6 place-items-center rounded-full bg-navy text-gold">
-              <Check className="size-3" strokeWidth={3} aria-hidden />
-            </span>
-            Built at Digibuggy
-          </span>
           <div className="absolute inset-x-4 bottom-4 flex items-center gap-4 rounded-2xl bg-gold p-4 text-navy">
             <span className="font-display text-5xl leading-none font-bold tracking-tight">18</span>
             <span className="text-sm leading-snug font-medium">
