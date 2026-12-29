@@ -125,7 +125,7 @@ function Hero() {
         aria-hidden
         className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.035)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.035)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_70%_40%,#000_20%,transparent_70%)]"
       />
-      <div className="hero-grid mx-auto grid max-w-6xl grid-cols-1 gap-12 px-5 pt-28 pb-16 sm:pt-32 lg:min-h-[min(100svh,880px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,450px)] lg:items-center lg:gap-12 lg:pt-24 lg:pb-14">
+      <div className="hero-grid mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 pt-28 pb-10 sm:pt-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-center lg:gap-14 lg:pt-28 lg:pb-12">
         <div>
           <h1 className="font-display text-[clamp(36px,4.3vw,58px)] leading-[1.04] font-bold tracking-[-0.025em] text-balance">
             Build a PC that <span className="text-gold">works the first time.</span>
@@ -135,23 +135,30 @@ function Hero() {
             quotation is ready the moment you are.
           </p>
           <HeroModes />
-          <dl className="hero-stats mt-8 grid max-w-md grid-cols-3 divide-x divide-white/15 border-y border-white/15 py-4 text-center">
-            {[
-              ["18", "compatibility checks"],
-              [`${SITE.warrantyYears} yr`, "warranty"],
-              ["10", "use cases"],
-            ].map(([n, label]) => (
-              <div key={label} className="px-2">
-                <dt className="font-display text-2xl font-bold text-gold">{n}</dt>
-                <dd className="mt-0.5 text-xs text-[#d5dde8]/75">{label}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
 
         <Suspense fallback={<LiveQuote quotes={heroQuotes(null)} />}>
           <HeroQuote />
         </Suspense>
+      </div>
+
+      <div className="border-t border-white/10 bg-white/[0.03]">
+        <dl className="hero-stats mx-auto grid max-w-6xl grid-cols-2 px-5 sm:grid-cols-4">
+          {[
+            ["18", "compatibility checks on every build"],
+            [`${SITE.warrantyYears} yr`, "warranty"],
+            ["10", "use cases, from esports to AI"],
+            ["Nehru Place", "see your PC before you pay"],
+          ].map(([n, label], i) => (
+            <div
+              key={label}
+              className={`py-4 sm:px-5 sm:py-5 sm:first:pl-0 ${i % 2 === 1 ? "pl-4 max-sm:border-l max-sm:border-white/10" : ""} ${i > 1 ? "max-sm:border-t max-sm:border-white/10" : ""} ${i > 0 ? "sm:border-l sm:border-white/10" : ""}`}
+            >
+              <dt className="font-display text-xl font-bold text-gold sm:text-2xl">{n}</dt>
+              <dd className="mt-0.5 text-xs leading-snug text-[#d5dde8]/75">{label}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );
