@@ -46,6 +46,7 @@ chatRoutes.post("/chat", async (c) => {
   const messages: ChatMessage[] = [{ role: "developer", content: systemPrompt() }, ...parsed.data.messages.slice(-12)];
   const builds: { label: string; build: Build }[] = [];
   let choices: string[] = [];
+  let contactSaved = false;
 
   const respond = (reply: string) => {
     const seen = new Set<string>();
@@ -58,7 +59,7 @@ chatRoutes.post("/chat", async (c) => {
       })
       .slice(-3)
       .map(({ label, build }) => ({ label, ...buildSummary(build) }));
-    return c.json({ reply, builds: cards, choices });
+    return c.json({ reply, builds: cards, choices, contactSaved });
   };
 
   try {
@@ -73,6 +74,7 @@ chatRoutes.post("/chat", async (c) => {
       for (const call of answer.toolCalls) {
         if (call.function.name === "request_callback") {
           const result = await saveCallback(call.function.arguments, builds.at(-1));
+          if (result.ok) contactSaved = true;
           messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
           continue;
         }

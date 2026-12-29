@@ -1,4 +1,4 @@
-import { trackTap } from "./leads";
+import { newRef, trackTap, withRef } from "./leads";
 
 export const SITE = {
   name: "Digibuggy AI PC Builder",
@@ -30,8 +30,9 @@ export const SITE = {
 export const whatsappWith = (text: string) => `${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
 
 export function openWhatsApp(text: string, track = true) {
-  if (track) trackTap(text);
-  const url = whatsappWith(text);
+  const ref = newRef();
+  if (track) trackTap(text, ref);
+  const url = whatsappWith(track ? withRef(text, ref) : text);
   if (window.matchMedia("(pointer: coarse)").matches) window.location.href = url;
   else window.open(url, "_blank", "noopener,noreferrer");
 }

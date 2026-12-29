@@ -2,9 +2,10 @@
 
 import { ArrowRight, Check, Copy, Lock, MessageCircleQuestion, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { CallMeBack } from "@/components/CallMeBack";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { cleanMobile, MOBILE_HINT, sendLead } from "@/lib/leads";
-import { buildMessage, CATEGORY_META, formatINR, priceSummary, type Priced } from "@/lib/parts";
+import { buildLeadDetails, buildMessage, CATEGORY_META, formatINR, priceSummary, type Priced } from "@/lib/parts";
 import { SITE, openWhatsApp } from "@/lib/site";
 import { copyText } from "@/lib/toast";
 
@@ -58,6 +59,7 @@ export function BuildDecision({
             <span className="block text-sm opacity-70">Lock today&apos;s price with {formatINR(SITE.bookingRupees)}</span>
           </span>
         </button>
+        {!empty && <CallMeBack details={buildLeadDetails(build, partsTotal, "Custom build", origin())} className={stacked ? "" : "sm:col-span-2"} />}
       </div>
       {booking && <BookingSheet build={build} partsTotal={partsTotal} onClose={() => setBooking(false)} />}
     </>
@@ -118,6 +120,7 @@ export function ReadyToBuild({ build, partsTotal, fits, className = "" }: { buil
               <WhatsAppIcon className="size-4 text-[#25D366]" /> Want changes? Ask our expert
             </button>
           </div>
+          <CallMeBack details={buildLeadDetails(build, partsTotal, "Custom build", origin())} className="mt-3 max-w-sm" toggleClassName="text-[#d5dde8] hover:text-white" />
         </div>
       </section>
       {booking && <BookingSheet build={build} partsTotal={partsTotal} onClose={() => setBooking(false)} />}

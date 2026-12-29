@@ -11,7 +11,8 @@ export const SOURCE_LABEL: Record<LeadSource, string> = {
   quotation: "Quotation download",
   booking: "Book now",
   chat: "Chatbot",
-  whatsapp: "WhatsApp tap",
+  whatsapp: "WhatsApp chat",
+  callback: "Call me back",
 };
 
 export type NewLead = Omit<typeof quoteRequests.$inferInsert, "id" | "hot" | "assignedTo" | "status" | "remindedAt" | "createdAt" | "updatedAt">;
@@ -21,7 +22,7 @@ const HOT_RUPEES = 200_000;
 const DEDUPE_MS = 30 * 60_000;
 
 export function isHot(lead: Pick<NewLead, "source" | "budget" | "details">) {
-  if (lead.source === "quotation" || lead.source === "booking") return true;
+  if (lead.source === "quotation" || lead.source === "booking" || lead.source === "callback") return true;
   if (lead.budget && HOT_BUDGETS.has(lead.budget)) return true;
   const rupees = lead.details?.budgetRupees ?? lead.details?.totalRupees;
   return rupees != null && rupees >= HOT_RUPEES;
@@ -89,7 +90,7 @@ async function alert(lead: QuoteRequest) {
 
 const buildKey = (d: NewLead["details"]) => d?.buildId ?? d?.link?.replace(/[?&]print=1/, "") ?? null;
 
-async function previousOwner(phone: string) {
+export async function previousOwner(phone: string) {
   const [last] = await db
     .select({ assignedTo: quoteRequests.assignedTo })
     .from(quoteRequests)

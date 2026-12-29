@@ -4,9 +4,10 @@ import { ArrowUp, FileText, MessageSquareText, SlidersHorizontal, X } from "luci
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { CallMeBack } from "@/components/CallMeBack";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { type ChatBuild, type ChatTurn, sendChat } from "@/lib/api";
-import { buildMessage, buildQuery, CATEGORY_META, formatINR, priceSummary, quotePath } from "@/lib/parts";
+import { buildLeadDetails, buildMessage, buildQuery, CATEGORY_META, formatINR, priceSummary, quotePath } from "@/lib/parts";
 import { whatsappWith } from "@/lib/site";
 import { chatFallbackText } from "@/lib/whatsapp-text";
 
@@ -85,6 +86,20 @@ function BuildCard({ build }: { build: ChatBuild }) {
         </a>
       </div>
     </div>
+  );
+}
+
+function ChatContact({ message, question, onSent }: { message: Message; question?: string; onSent: () => void }) {
+  const build = message.builds?.findLast((b) => /recommend/i.test(b.label)) ?? message.builds?.at(-1);
+  return (
+    <CallMeBack
+      source="chat"
+      label="Want us to message you? Add your number"
+      note={question ? `Asked the chatbot: "${question.slice(0, 400)}"` : undefined}
+      details={build ? buildLeadDetails(toPriced(build), build.partsTotalRupees, `Chat build: ${build.label}`.slice(0, 120), window.location.origin) : undefined}
+      onSent={onSent}
+      className="mt-2"
+    />
   );
 }
 
@@ -184,6 +199,7 @@ export function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>(readSaved);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [numberGivenAt, setNumberGivenAt] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -217,6 +233,7 @@ export function ChatWidget() {
     setBusy(true);
     try {
       const res = await sendChat(history.map(({ role, content }) => ({ role, content })));
+      if (res.contactSaved) setNumberGivenAt(-1);
       setMessages([...history, { role: "assistant", content: res.reply, builds: res.builds, choices: res.choices }]);
     } catch (err) {
       const message = err instanceof Error && !/aborted|timeout/i.test(err.message) ? err.message : "That took too long. Please try again.";
@@ -312,6 +329,9 @@ export function ChatWidget() {
                           </a>
                         )}
                         {m.builds && m.builds.length > 0 && <BuildCards builds={m.builds} />}
+                        {(m.failed || Boolean(m.builds?.length)) && (numberGivenAt === i || (numberGivenAt == null && i === messages.length - 1 && !busy)) && (
+                          <ChatContact message={m} question={messages.findLast((x, n) => n < i && x.role === "user")?.content} onSent={() => setNumberGivenAt(i)} />
+                        )}
                         {i === messages.length - 1 && !busy && m.choices && m.choices.length > 0 && (
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {m.choices.map((choice) => (

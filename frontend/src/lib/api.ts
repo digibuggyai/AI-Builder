@@ -53,7 +53,7 @@ export type ChatBuild = {
   parts: { category: Category; slug: string; name: string; priceRupees: number | null; inStock: boolean }[];
   partsTotalRupees: number;
 };
-export type ChatResponse = { reply: string; builds: ChatBuild[]; choices: string[] };
+export type ChatResponse = { reply: string; builds: ChatBuild[]; choices: string[]; contactSaved?: boolean };
 
 export function sendChat(messages: ChatTurn[]) {
   return post<ChatResponse>("/chat", { messages }, 60_000);

@@ -6,7 +6,9 @@ import { type StaffEnv, audit, requireSignedIn } from "../auth/session";
 import { db } from "../context";
 import { QUOTE_STATUSES, type QuoteRequest, quoteRequests, sheetProducts, staffUsers, syncRuns } from "../db";
 import { autoPricePaise, finalPricePaise } from "../catalog";
+import { previousOwner } from "../leads/service";
 import { syncSheet } from "../sheet/sync";
+import { indianMobile } from "./quotes";
 
 export const adminRoutes = new Hono<StaffEnv>();
 
@@ -126,16 +128,33 @@ const quoteList = z.object({
   mine: z.enum(["1"]).optional(),
   hot: z.enum(["1"]).optional(),
   phone: z.string().regex(/^\+91[6-9]\d{9}$/).optional(),
+  q: z.string().trim().max(80).optional(),
 });
+
+const refOf = sql<string>`${quoteRequests.details}->>'ref'`;
+const contactPhoneOf = sql<string>`${quoteRequests.details}->'contact'->>'phone'`;
+
+function matchesSearch(q: string) {
+  const text = q.replace(/^ref\s*:?\s*/i, "");
+  const like = `%${text.replace(/[%_\\]/g, (m) => `\\${m}`)}%`;
+  const digits = /^[+\d\s()-]+$/.test(text) ? text.replace(/\D/g, "").slice(-10) : "";
+  return or(
+    ilike(refOf, like),
+    ilike(quoteRequests.name, like),
+    ilike(quoteRequests.email, like),
+    digits.length >= 4 ? ilike(quoteRequests.phone, `%${digits}%`) : undefined,
+    digits.length >= 4 ? ilike(contactPhoneOf, `%${digits}%`) : undefined,
+  );
+}
 
 adminRoutes.get("/admin/quotes", async (c) => {
   const parsed = quoteList.safeParse(c.req.query());
   if (!parsed.success) return c.json({ error: "Unknown filter" }, 400);
-  const { status, view, mine, hot, phone } = parsed.data;
+  const { status, view, mine, hot, phone, q } = parsed.data;
   const me = c.get("staff");
 
   const contactable = view === "leads" ? isNotNull(quoteRequests.phone) : isNull(quoteRequests.phone);
-  const filters = and(
+  const filters = q ? matchesSearch(q) : and(
     contactable,
     view === "leads" && status !== "all" && !phone ? eq(quoteRequests.status, status) : undefined,
     phone ? eq(quoteRequests.phone, phone) : undefined,
@@ -215,6 +234,45 @@ adminRoutes.patch("/admin/quotes/:id", async (c) => {
   }
   if (adminNotes !== undefined && (adminNotes?.trim() || null) !== before.adminNotes) changes.push("notes edited");
   if (changes.length) await audit(c.get("staff").email, "Lead updated", `${leadLabel(before)}: ${changes.join(", ")}`, clientIp(c), null, "lead");
+  return c.json(row);
+});
+
+const contactBody = z.object({
+  phone: indianMobile,
+  name: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .transform((v) => v || null),
+});
+
+adminRoutes.post("/admin/quotes/:id/contact", async (c) => {
+  const id = z.uuid().safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "Bad id" }, 400);
+  const parsed = contactBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Check the number" }, 400);
+
+  const { phone, name } = parsed.data;
+  const me = c.get("staff");
+  const [tap] = await db.select().from(quoteRequests).where(eq(quoteRequests.id, id.data));
+  if (!tap) return c.json({ error: "Not found" }, 404);
+  const owner = await previousOwner(phone);
+  const known = tap.details?.contact;
+  const [row] = await db
+    .update(quoteRequests)
+    .set({
+      phone,
+      name,
+      email: known?.phone === phone ? (known.email ?? null) : null,
+      status: "contacted",
+      assignedTo: owner?.id ?? me.id,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(quoteRequests.id, id.data), isNull(quoteRequests.phone)))
+    .returning();
+  if (!row) return c.json({ error: "Someone already added a number to this chat. Refresh to see it." }, 409);
+  await audit(me.email, "WhatsApp chat matched", `${leadLabel(row)}${row.details?.ref ? ` · ${row.details.ref}` : ""}`, clientIp(c), null, "lead");
   return c.json(row);
 });
 

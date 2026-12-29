@@ -91,6 +91,16 @@ export function buildQuery(build: Priced) {
   return params.toString();
 }
 
+export function buildLeadDetails(build: Priced, partsTotal: number, buildName: string, origin: string = SITE.url) {
+  return {
+    buildName,
+    totalRupees: priceSummary(build, partsTotal).grand,
+    priceIsLive: true,
+    items: (Object.keys(CATEGORY_META) as Category[]).filter((c) => build[c]).map((c) => `${CATEGORY_META[c].label}: ${build[c]!.name}`.slice(0, 160)),
+    link: `${origin}/advanced?${buildQuery(build)}`,
+  };
+}
+
 export const quotePath = (build: Priced) => `/quote?${buildQuery(build)}`;
 
 export function buildMessage(build: Priced, total: number, origin: string = SITE.url, intro = "Hi Digibuggy, I'd like a quote for this PC:") {

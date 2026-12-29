@@ -8,6 +8,7 @@ import { SectionHead } from "@/components/home/SectionHead";
 import { JsonLd } from "@/components/JsonLd";
 import { HeroModes } from "@/components/ModeCards";
 import { ReadyBuilds } from "@/components/ReadyBuilds";
+import { CallMeBack } from "@/components/CallMeBack";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { heroQuotes } from "@/lib/heroQuote";
 import { formatINR } from "@/lib/parts";
@@ -311,6 +312,7 @@ function Faq() {
               Message on WhatsApp <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </span>
           </a>
+          <CallMeBack className="mt-3 max-w-xs" />
         </div>
         <div className="border-t-2 border-foreground">
           {faqs.map((f) => (

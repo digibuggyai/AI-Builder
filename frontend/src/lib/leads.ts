@@ -11,7 +11,7 @@ export type LeadDetails = {
   link?: string;
 };
 
-export async function sendLead(lead: { source: "quotation" | "booking"; name?: string; phone: string; email?: string; note?: string; details: LeadDetails }) {
+export async function sendLead(lead: { source: "quotation" | "booking" | "callback" | "chat"; name?: string; phone: string; email?: string; note?: string; details: LeadDetails }) {
   const res = await fetch(`${API_URL}/leads`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -25,9 +25,23 @@ export async function sendLead(lead: { source: "quotation" | "booking"; name?: s
   }
 }
 
-export function trackTap(text: string | null, label?: string) {
+const REF_LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+export function newRef() {
+  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  return `DB-${Array.from(bytes, (b) => REF_LETTERS[b % REF_LETTERS.length]).join("")}`;
+}
+
+export const withRef = (text: string, ref: string) => `${text.replace(/\s*Ref: DB-\w{5}$/, "")}\n\nRef: ${ref}`;
+
+function savedContact() {
+  const raw = document.cookie.split("; ").find((c) => c.startsWith(`${CONTACT_COOKIE}=`));
+  return parseContact(raw?.slice(CONTACT_COOKIE.length + 1));
+}
+
+export function trackTap(text: string | null, ref: string, label?: string) {
   if (typeof window === "undefined") return;
-  const body = JSON.stringify({ page: window.location.pathname.slice(0, 200), text: text?.slice(0, 4000) || undefined, label: label?.slice(0, 120) });
+  const body = JSON.stringify({ page: window.location.pathname.slice(0, 200), text: text?.slice(0, 4000) || undefined, label: label?.slice(0, 120), ref, ...savedContact() });
   const blob = new Blob([body], { type: "text/plain" });
   if (!navigator.sendBeacon?.(`${API_URL}/leads/tap`, blob)) {
     void fetch(`${API_URL}/leads/tap`, { method: "POST", body, keepalive: true, headers: { "Content-Type": "text/plain" } }).catch(() => {});

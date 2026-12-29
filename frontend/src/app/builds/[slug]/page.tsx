@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/JsonLd";
+import { CallMeBack } from "@/components/CallMeBack";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { formatINR } from "@/lib/parts";
 import { lakhLabel, PREBUILD_PAGES, prebuildImage, prebuildMessage, prebuildPdf, quotationPath, rangeFor, readyPrice } from "@/lib/prebuilds";
@@ -196,6 +197,7 @@ export default async function BuildRangePage({ params }: { params: Params }) {
             Pick every part
           </Link>
         </div>
+        <CallMeBack className="mt-3 max-w-sm" />
       </section>
 
       <nav aria-labelledby="more-builds" className="mt-14">

@@ -153,7 +153,7 @@ export function ContactGate({ title, details, backHref, backLabel }: { title: st
 
           <p className="flex items-start gap-2 text-xs text-muted">
             <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-            We use these only to share this quotation and follow up on it. No spam.
+            We use these to share this quotation and follow up with you, including when you message us on WhatsApp. No spam.
           </p>
         </form>
       </div>

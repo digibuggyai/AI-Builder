@@ -3,7 +3,7 @@ import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from "
 export const QUOTE_STATUSES = ["new", "contacted", "quoted", "closed"] as const;
 export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 
-export const LEAD_SOURCES = ["form", "quotation", "booking", "chat", "whatsapp"] as const;
+export const LEAD_SOURCES = ["form", "quotation", "booking", "chat", "whatsapp", "callback"] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 
 export type LeadDetails = {
@@ -18,6 +18,8 @@ export type LeadDetails = {
   text?: string;
   budgetRupees?: number;
   summary?: string;
+  ref?: string;
+  contact?: { phone: string; email?: string };
 };
 
 export const quoteRequests = pgTable(

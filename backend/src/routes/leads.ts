@@ -33,13 +33,13 @@ const details = z
     priceIsLive: z.boolean().optional(),
     items: z.array(short(160)).max(14).optional(),
     page: short(200).optional(),
-    link: short(500).optional(),
+    link: short(1500).optional(),
   })
   .strict();
 
 const leadBody = z
   .object({
-    source: z.enum(["quotation", "booking"]),
+    source: z.enum(["quotation", "booking", "callback", "chat"]),
     name: z.string().trim().min(2, "Enter your name").max(80).optional(),
     phone: indianMobile,
     email: z.string().trim().toLowerCase().email("Enter a valid email").max(120).optional(),
@@ -56,14 +56,19 @@ leadRoutes.post("/leads", async (c) => {
   if (company) return c.json({ ok: true }, 201);
   if (!leadLimit(ipOf(c.req.header("x-forwarded-for")))) return c.json({ ok: true }, 202);
 
-  await createLead({ ...data, message: note || undefined, contactVia: "whatsapp" });
+  await createLead({ ...data, message: note || undefined, contactVia: data.source === "callback" ? "call" : "whatsapp" });
   return c.json({ ok: true }, 201);
 });
+
+const TAP_REF = /^DB-[2-9A-HJKMNP-Z]{5}$/;
 
 const tapBody = z.object({
   page: short(200),
   text: z.string().max(4000).optional(),
   label: short(120).optional(),
+  ref: z.string().regex(TAP_REF).optional().catch(undefined),
+  phone: indianMobile.optional().catch(undefined),
+  email: z.string().trim().toLowerCase().email().max(120).optional().catch(undefined),
 });
 
 leadRoutes.post("/leads/tap", async (c) => {
@@ -77,11 +82,11 @@ leadRoutes.post("/leads/tap", async (c) => {
   const parsed = tapBody.safeParse(json);
   if (!parsed.success || !tapLimit(ipOf(c.req.header("x-forwarded-for")))) return c.body(null, 204);
 
-  const { page, text, label } = parsed.data;
+  const { page, text, label, ref, phone, email } = parsed.data;
   const build = text?.match(/(?:for the|in the|book the|about the) (.{3,80}?) build/i)?.[1];
   await createLead({
     source: "whatsapp",
-    details: { page, text: text?.slice(0, 1500), buildName: label ?? build },
+    details: { page, text: text?.slice(0, 1500), buildName: label ?? build, ref, contact: phone ? { phone, email } : undefined },
   });
   return c.body(null, 204);
 });
