@@ -11,7 +11,6 @@ export type Facet = {
 };
 
 export type Selected = Record<string, string[]>;
-export type PriceRange = { min: number | null; max: number | null };
 export type FacetOption = { value: string; count: number; selected: boolean };
 export type FacetView = { facet: Facet; options: FacetOption[] };
 
@@ -158,27 +157,60 @@ function passes(part: AnyPart, facets: Facet[], selected: Selected, skip?: strin
   });
 }
 
-export function inPriceRange(part: AnyPart, range: PriceRange): boolean {
-  if (range.min == null && range.max == null) return true;
-  if (part.priceRupees == null) return false;
-  return (range.min == null || part.priceRupees >= range.min) && (range.max == null || part.priceRupees <= range.max);
+const rupees = new Intl.NumberFormat("en-IN");
+
+function roundNice(n: number): number {
+  const step = 10 ** Math.floor(Math.log10(n)) / 2;
+  return Math.max(step, Math.round(n / step) * step);
 }
 
-export function applyFilters<P extends AnyPart>(parts: P[], category: Category, selected: Selected, range: PriceRange): P[] {
-  const facets = FACETS[category];
-  return parts.filter((p) => inPriceRange(p, range) && passes(p, facets, selected));
+export function priceFacet(parts: AnyPart[]): Facet | null {
+  const prices = parts
+    .map((p) => p.priceRupees)
+    .filter((n): n is number => n != null && n > 0)
+    .sort((a, b) => a - b);
+  if (prices.length < 4) return null;
+  const lowest = prices[0];
+  const highest = prices[prices.length - 1];
+  const edges = [...new Set([0.25, 0.5, 0.75].map((q) => roundNice(prices[Math.floor(q * (prices.length - 1))])))].filter(
+    (e) => e > lowest && e <= highest,
+  );
+  if (edges.length === 0) return null;
+  const labels = [
+    `Under ₹${rupees.format(edges[0])}`,
+    ...edges.slice(1).map((e, i) => `₹${rupees.format(edges[i])} – ${rupees.format(e)}`),
+    `₹${rupees.format(edges[edges.length - 1])} and up`,
+  ];
+  return {
+    id: "price",
+    label: "Price",
+    order: labels,
+    get: (p) => {
+      if (p.priceRupees == null) return null;
+      const price = p.priceRupees;
+      const i = edges.findIndex((e) => price < e);
+      return labels[i === -1 ? edges.length : i];
+    },
+  };
+}
+
+export function facetsFor(category: Category, parts: AnyPart[]): Facet[] {
+  const price = priceFacet(parts);
+  return price ? [price, ...FACETS[category]] : FACETS[category];
+}
+
+export function applyFilters<P extends AnyPart>(parts: P[], facets: Facet[], selected: Selected): P[] {
+  return parts.filter((p) => passes(p, facets, selected));
 }
 
 const natural = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
-export function facetViews(parts: AnyPart[], category: Category, selected: Selected, range: PriceRange): FacetView[] {
-  const facets = FACETS[category];
-  const priced = parts.filter((p) => inPriceRange(p, range));
+export function facetViews(parts: AnyPart[], facets: Facet[], selected: Selected): FacetView[] {
   return facets
     .map((facet) => {
       const counts = new Map<string, number>();
       for (const p of parts) for (const v of valuesOf(facet, p)) if (!counts.has(v)) counts.set(v, 0);
-      for (const p of priced) {
+      for (const p of parts) {
         if (!passes(p, facets, selected, facet.id)) continue;
         for (const v of valuesOf(facet, p)) counts.set(v, (counts.get(v) ?? 0) + 1);
       }
@@ -203,6 +235,6 @@ export function toggle(selected: Selected, facetId: string, value: string): Sele
   return out;
 }
 
-export function activeCount(selected: Selected, range: PriceRange): number {
-  return Object.values(selected).reduce((n, v) => n + v.length, 0) + (range.min != null || range.max != null ? 1 : 0);
+export function activeCount(selected: Selected): number {
+  return Object.values(selected).reduce((n, v) => n + v.length, 0);
 }

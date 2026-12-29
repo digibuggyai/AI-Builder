@@ -11,9 +11,9 @@ import {
   type Issue,
   type PartByCategory,
 } from "@pcb/shared";
-import { Check, ChevronDown, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { activeCount, applyFilters, FACETS, facetViews, toggle, type FacetView, type PriceRange, type Selected } from "@/lib/filters";
+import { activeCount, applyFilters, FACETS, facetsFor, facetViews, toggle, type FacetView, type Selected } from "@/lib/filters";
 import { CATEGORY_META, formatINR, specChips } from "@/lib/parts";
 import { RuleList } from "./PartSlot";
 
@@ -29,11 +29,11 @@ type Props = {
   onClose: () => void;
 };
 
-type Saved = { selected: Selected; range: PriceRange; sort: Sort; onlyFits: boolean };
+type Saved = { selected: Selected; sort: Sort; onlyFits: boolean };
 const memory = new Map<Category, Saved>();
 let sharedPlatform: string[] = [];
 
-const fresh = (): Saved => ({ selected: {}, range: { min: null, max: null }, sort: "recommended", onlyFits: true });
+const fresh = (): Saved => ({ selected: {}, sort: "recommended", onlyFits: true });
 
 export function presetPlatform(platform: string | null) {
   sharedPlatform = platform ? [platform] : [];
@@ -117,29 +117,29 @@ function PickerBody({
   const start = useMemo(() => initial(category), [category]);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Selected>(start.selected);
-  const [range, setRange] = useState<PriceRange>(start.range);
   const [sort, setSort] = useState<Sort>(start.sort);
   const [onlyFits, setOnlyFits] = useState(start.onlyFits);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const selectedSlug = build[category]?.slug;
   const parts = catalog[category] as Part[];
 
   useEffect(() => {
-    memory.set(category, { selected, range, sort, onlyFits });
+    memory.set(category, { selected, sort, onlyFits });
     if (FACETS[category].some((f) => f.shared)) sharedPlatform = selected.platform ?? [];
-  }, [category, selected, range, sort, onlyFits]);
+  }, [category, selected, sort, onlyFits]);
+
+  const facets = useMemo(() => facetsFor(category, parts), [category, parts]);
 
   const searched = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? parts.filter((p) => `${p.brand} ${p.name} ${p.group ?? ""}`.toLowerCase().includes(q)) : parts;
   }, [parts, query]);
 
-  const views = useMemo(() => facetViews(searched, category, selected, range), [searched, category, selected, range]);
+  const views = useMemo(() => facetViews(searched, facets, selected), [searched, facets, selected]);
 
   const rules = useMemo(() => buildRules(build).filter((r) => r.target === category), [build, category]);
 
   const { fits, swaps, noFit } = useMemo(() => {
-    const rows = applyFilters(searched, category, selected, range).map((part) => {
+    const rows = applyFilters(searched, facets, selected).map((part) => {
       const impact = choiceImpact(build, category, part);
       return { part, problems: impact.blocking, removes: impact.blocking.length ? [] : impact.removes };
     });
@@ -157,52 +157,38 @@ function PickerBody({
       swaps: rows.filter((r) => r.problems.length === 0 && r.removes.length > 0),
       noFit: rows.filter((r) => r.problems.length > 0),
     };
-  }, [searched, category, selected, range, sort, build]);
+  }, [searched, category, facets, selected, sort, build]);
 
-  const filterCount = activeCount(selected, range);
+  const filterCount = activeCount(selected);
   const shown = fits.length + swaps.length + (onlyFits ? 0 : noFit.length);
   const clearAll = () => {
     setSelected({});
-    setRange({ min: null, max: null });
     setQuery("");
   };
 
-  const panel = (
-    <FilterPanel
-      views={views}
-      range={range}
-      onRange={setRange}
-      onToggle={(facetId, value) => setSelected((s) => toggle(s, facetId, value))}
-    />
-  );
-
   return (
     <div className="relative flex h-full flex-col">
-      <BuildStrip build={build} catalog={catalog} active={category} onSwitch={onSwitch} />
-      <header className="border-b border-border px-4 pt-3 pb-3 sm:px-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 id="picker-title" className="font-display text-lg font-bold tracking-tight">
-              Choose a {meta.noun}
-            </h2>
-            <p className="mt-0.5 text-sm text-muted">
-              {parts.length === 0
-                ? "None listed yet"
-                : `${fits.length} fit your build${swaps.length > 0 ? ` · ${swaps.length} with a swap` : ""}${noFit.length > 0 ? ` · ${noFit.length} don't` : ""}`}
-            </p>
-            {rules.length > 0 && parts.length > 0 && (
-              <div className="mt-2">
-                <RuleList rules={rules} lead="Showing parts with" />
-              </div>
-            )}
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-foreground">
-            <X className="size-5" aria-hidden />
-          </button>
+      <header className="flex items-start justify-between gap-4 px-4 pt-3 pb-2.5 sm:px-5">
+        <div className="min-w-0">
+          <h2 id="picker-title" className="font-display text-lg font-bold tracking-tight">
+            Choose a {meta.noun}
+          </h2>
+          <p className="mt-0.5 text-sm text-muted">
+            {parts.length === 0
+              ? "None listed yet"
+              : `${fits.length} fit your build${swaps.length > 0 ? ` · ${swaps.length} with a swap` : ""}${noFit.length > 0 ? ` · ${noFit.length} don't` : ""}`}
+          </p>
         </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-muted hover:bg-surface-2 hover:text-foreground">
+          <X className="size-5" aria-hidden />
+        </button>
+      </header>
 
-        {parts.length > 0 && (
-          <div className="mt-3 flex gap-2">
+      <BuildStrip build={build} catalog={catalog} active={category} onSwitch={onSwitch} />
+
+      {parts.length > 0 && (
+        <div className="border-b border-border py-3">
+          <div className="flex gap-2 px-4 sm:px-5">
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">Search</span>
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-dim" aria-hidden />
@@ -214,17 +200,6 @@ function PickerBody({
                 className="h-10 w-full rounded-xl border border-border bg-background pr-3 pl-9 text-sm outline-none placeholder:text-dim focus:border-accent"
               />
             </label>
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium lg:hidden"
-            >
-              <SlidersHorizontal className="size-4" aria-hidden />
-              <span className="hidden sm:inline">Filters</span>
-              {filterCount > 0 && (
-                <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-ink tabular-nums">{filterCount}</span>
-              )}
-            </button>
             <label className="relative">
               <span className="sr-only">Sort</span>
               <select
@@ -241,181 +216,146 @@ function PickerBody({
               <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-dim" aria-hidden />
             </label>
           </div>
-        )}
 
-        {(filterCount > 0 || noFit.length > 0) && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {Object.entries(selected).flatMap(([facetId, values]) =>
-              values.map((value) => (
-                <button
-                  key={`${facetId}:${value}`}
-                  type="button"
-                  onClick={() => setSelected((s) => toggle(s, facetId, value))}
-                  className="inline-flex items-center gap-1 rounded-full bg-accent-tint py-1 pr-2 pl-2.5 text-xs font-medium text-accent-text"
-                >
-                  {value}
-                  <X className="size-3" aria-label="Remove filter" />
+          {views.length > 0 && (
+            <FacetBar views={views} selected={selected} onToggle={(facetId, value) => setSelected((s) => toggle(s, facetId, value))} />
+          )}
+
+          {rules.length > 0 && (
+            <div className="mt-3 px-4 sm:px-5">
+              <RuleList rules={rules} lead="Showing parts with" />
+            </div>
+          )}
+
+          {(filterCount > 0 || noFit.length > 0) && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 px-4 sm:px-5">
+              {Object.entries(selected).flatMap(([facetId, values]) =>
+                values.map((value) => (
+                  <button
+                    key={`${facetId}:${value}`}
+                    type="button"
+                    onClick={() => setSelected((s) => toggle(s, facetId, value))}
+                    className="inline-flex items-center gap-1 rounded-full bg-accent-tint py-1 pr-2 pl-2.5 text-xs font-medium text-accent-text"
+                  >
+                    {value}
+                    <X className="size-3" aria-label="Remove filter" />
+                  </button>
+                )),
+              )}
+              {filterCount > 0 && (
+                <button type="button" onClick={clearAll} className="px-1.5 text-xs font-medium text-muted underline-offset-2 hover:text-foreground hover:underline">
+                  Clear all
                 </button>
-              )),
-            )}
-            {(range.min != null || range.max != null) && (
-              <button
-                type="button"
-                onClick={() => setRange({ min: null, max: null })}
-                className="inline-flex items-center gap-1 rounded-full bg-accent-tint py-1 pr-2 pl-2.5 text-xs font-medium text-accent-text"
-              >
-                {range.min != null ? formatINR(range.min) : "Any"} – {range.max != null ? formatINR(range.max) : "any"}
-                <X className="size-3" aria-label="Remove price filter" />
-              </button>
-            )}
-            {filterCount > 0 && (
-              <button type="button" onClick={clearAll} className="px-1.5 text-xs font-medium text-muted underline-offset-2 hover:text-foreground hover:underline">
-                Clear all
-              </button>
-            )}
-            {noFit.length > 0 && (
-              <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-xs text-muted">
-                <input type="checkbox" checked={onlyFits} onChange={(e) => setOnlyFits(e.target.checked)} className="size-4 accent-[var(--accent)]" />
-                Only parts that fit
-              </label>
-            )}
-          </div>
-        )}
-      </header>
-
-      <div className="flex min-h-0 flex-1">
-        <aside aria-label="Filters" className="hidden w-64 shrink-0 overflow-y-auto border-r border-border px-5 py-4 lg:block">
-          {panel}
-        </aside>
-
-        <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain">
-          {parts.length === 0 && <p className="px-5 py-16 text-center text-sm text-muted">We haven&apos;t listed any {meta.noun}s yet.</p>}
-          {parts.length > 0 && shown === 0 && (
-            <div className="px-5 py-16 text-center">
-              <p className="font-medium">No {meta.noun}s match</p>
-              <p className="mt-1 text-sm text-muted">Try removing a filter or two.</p>
-              {(filterCount > 0 || query) && (
-                <button type="button" onClick={clearAll} className="btn-secondary mt-4 rounded-lg px-4 py-2 text-sm font-medium">
-                  Clear filters
-                </button>
+              )}
+              {noFit.length > 0 && (
+                <label className="ml-auto inline-flex cursor-pointer items-center gap-2 text-xs text-muted">
+                  <input type="checkbox" checked={onlyFits} onChange={(e) => setOnlyFits(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+                  Only parts that fit
+                </label>
               )}
             </div>
           )}
-
-          <ul className="divide-y divide-border">
-            {fits.map(({ part }) => (
-              <Option key={part.slug} category={category} part={part} problems={[]} selected={part.slug === selectedSlug} onSelect={onSelect} />
-            ))}
-          </ul>
-
-          {swaps.length > 0 && (
-            <>
-              <div className="sticky top-0 border-y border-border bg-surface-2 px-5 py-2">
-                <p className="text-xs font-medium">Fits if we swap a part</p>
-                <p className="text-xs text-muted">Picking one of these takes out a part you chose later. You can undo it.</p>
-              </div>
-              <ul className="divide-y divide-border">
-                {swaps.map(({ part, removes }) => (
-                  <Option key={part.slug} category={category} part={part} problems={[]} removes={removes} selected={part.slug === selectedSlug} onSelect={onSelect} />
-                ))}
-              </ul>
-            </>
-          )}
-
-          {!onlyFits && noFit.length > 0 && (
-            <>
-              <p className="sticky top-0 border-y border-border bg-surface-2 px-5 py-2 text-xs font-medium text-muted">
-                Won&apos;t fit with your current parts
-              </p>
-              <ul className="divide-y divide-border">
-                {noFit.map(({ part, problems }) => (
-                  <Option key={part.slug} category={category} part={part} problems={problems} selected={part.slug === selectedSlug} onSelect={onSelect} />
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      </div>
-
-      {sheetOpen && (
-        <div className="absolute inset-0 z-10 flex flex-col justify-end bg-navy-deep/50 lg:hidden" onClick={() => setSheetOpen(false)}>
-          <div
-            role="dialog"
-            aria-label="Filters"
-            onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[85%] flex-col rounded-t-3xl bg-surface shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-border px-5 py-3">
-              <span className="font-semibold">Filters</span>
-              <div className="flex items-center gap-3">
-                {filterCount > 0 && (
-                  <button type="button" onClick={clearAll} className="text-sm text-muted">
-                    Clear all
-                  </button>
-                )}
-                <button type="button" onClick={() => setSheetOpen(false)} aria-label="Close filters" className="rounded-lg p-1.5 text-muted">
-                  <X className="size-5" aria-hidden />
-                </button>
-              </div>
-            </div>
-            <div className="overflow-y-auto overscroll-contain px-5 py-4">{panel}</div>
-            <div className="border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <button type="button" onClick={() => setSheetOpen(false)} className="btn-primary w-full rounded-xl py-3 text-sm font-semibold">
-                Show {shown} {shown === 1 ? meta.noun : `${meta.noun}s`}
-              </button>
-            </div>
-          </div>
         </div>
       )}
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {parts.length === 0 && <p className="px-5 py-16 text-center text-sm text-muted">We haven&apos;t listed any {meta.noun}s yet.</p>}
+        {parts.length > 0 && shown === 0 && (
+          <div className="px-5 py-16 text-center">
+            <p className="font-medium">No {meta.noun}s match</p>
+            <p className="mt-1 text-sm text-muted">Try removing a filter or two.</p>
+            {(filterCount > 0 || query) && (
+              <button type="button" onClick={clearAll} className="btn-secondary mt-4 rounded-lg px-4 py-2 text-sm font-medium">
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
+
+        <ul className="divide-y divide-border">
+          {fits.map(({ part }) => (
+            <Option key={part.slug} category={category} part={part} problems={[]} selected={part.slug === selectedSlug} onSelect={onSelect} />
+          ))}
+        </ul>
+
+        {swaps.length > 0 && (
+          <>
+            <div className="sticky top-0 border-y border-border bg-surface-2 px-5 py-2">
+              <p className="text-xs font-medium">Fits if we swap a part</p>
+              <p className="text-xs text-muted">Picking one of these takes out a part you chose later. You can undo it.</p>
+            </div>
+            <ul className="divide-y divide-border">
+              {swaps.map(({ part, removes }) => (
+                <Option key={part.slug} category={category} part={part} problems={[]} removes={removes} selected={part.slug === selectedSlug} onSelect={onSelect} />
+              ))}
+            </ul>
+          </>
+        )}
+
+        {!onlyFits && noFit.length > 0 && (
+          <>
+            <p className="sticky top-0 border-y border-border bg-surface-2 px-5 py-2 text-xs font-medium text-muted">
+              Won&apos;t fit with your current parts
+            </p>
+            <ul className="divide-y divide-border">
+              {noFit.map(({ part, problems }) => (
+                <Option key={part.slug} category={category} part={part} problems={problems} selected={part.slug === selectedSlug} onSelect={onSelect} />
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
-function FilterPanel({
+function FacetBar({
   views,
-  range,
-  onRange,
+  selected,
   onToggle,
 }: {
   views: FacetView[];
-  range: PriceRange;
-  onRange: (r: PriceRange) => void;
+  selected: Selected;
   onToggle: (facetId: string, value: string) => void;
 }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const current = views.find((v) => v.facet.id === open);
   return (
-    <div className="space-y-6">
-      <PriceFilter range={range} onRange={onRange} />
-      {views.map((view) => (
-        <FacetGroup key={view.facet.id} view={view} onToggle={onToggle} />
-      ))}
-    </div>
-  );
-}
-
-function PriceFilter({ range, onRange }: { range: PriceRange; onRange: (r: PriceRange) => void }) {
-  const parse = (v: string) => {
-    const n = Number(v.replace(/[^\d]/g, ""));
-    return v.trim() === "" || !Number.isFinite(n) ? null : n;
-  };
-  return (
-    <fieldset>
-      <legend className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Price</legend>
-      <div className="flex items-center gap-2">
-        {(["min", "max"] as const).map((key) => (
-          <label key={key} className="relative flex-1">
-            <span className="sr-only">{key === "min" ? "Minimum price" : "Maximum price"}</span>
-            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-dim">₹</span>
-            <input
-              inputMode="numeric"
-              value={range[key] ?? ""}
-              onChange={(e) => onRange({ ...range, [key]: parse(e.target.value) })}
-              placeholder={key === "min" ? "Min" : "Max"}
-              className="h-9 w-full rounded-lg border border-border bg-background pr-2 pl-6 text-sm tabular-nums outline-none focus:border-accent"
-            />
-          </label>
-        ))}
+    <div className="mt-2.5">
+      <div className="flex gap-2 overflow-x-auto overscroll-x-contain px-4 pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:px-5">
+        {views.map((view) => {
+          const count = selected[view.facet.id]?.length ?? 0;
+          const isOpen = view.facet.id === open;
+          return (
+            <button
+              key={view.facet.id}
+              type="button"
+              aria-expanded={isOpen}
+              aria-controls="facet-options"
+              onClick={() => setOpen(isOpen ? null : view.facet.id)}
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors ${
+                count > 0
+                  ? "border-accent bg-accent-tint font-medium text-accent-text"
+                  : isOpen
+                    ? "border-border-strong bg-surface-2"
+                    : "border-border bg-background hover:border-border-strong"
+              }`}
+            >
+              {view.facet.label}
+              {count > 0 && (
+                <span className="grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-accent-ink tabular-nums">{count}</span>
+              )}
+              <ChevronDown className={`size-3.5 transition-transform ${isOpen ? "rotate-180" : ""}`} aria-hidden />
+            </button>
+          );
+        })}
       </div>
-    </fieldset>
+      {current && (
+        <div id="facet-options" className="mx-4 mt-2 rounded-xl border border-border bg-surface-2/60 p-3 sm:mx-5">
+          <FacetGroup key={current.facet.id} view={current} onToggle={onToggle} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -425,7 +365,7 @@ function FacetGroup({ view, onToggle }: { view: FacetView; onToggle: (facetId: s
   const visible = expanded ? view.options : view.options.slice(0, limit);
   return (
     <fieldset>
-      <legend className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">{view.facet.label}</legend>
+      <legend className="sr-only">{view.facet.label}</legend>
       <div className="flex flex-wrap gap-1.5">
         {visible.map((o) => {
           const disabled = o.count === 0 && !o.selected;
@@ -436,7 +376,7 @@ function FacetGroup({ view, onToggle }: { view: FacetView; onToggle: (facetId: s
               aria-pressed={o.selected}
               disabled={disabled}
               onClick={() => onToggle(view.facet.id, o.value)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border bg-surface px-2.5 py-1.5 text-sm transition-colors ${
                 o.selected
                   ? "border-accent bg-accent-tint font-medium text-accent-text"
                   : disabled
@@ -538,7 +478,7 @@ function BuildStrip({
   }, [active]);
 
   return (
-    <nav aria-label="Your build" className="border-b border-border bg-surface-2/60 pt-3 pb-2.5">
+    <nav aria-label="Your build" className="border-y border-border bg-surface-2/60 pt-3 pb-2.5">
       <div className="flex items-baseline justify-between gap-3 px-4 sm:px-5">
         <p className="text-xs font-semibold tracking-wide text-muted uppercase">Your build · {chosen} of {CATEGORIES.length}</p>
         <p className="text-xs text-muted tabular-nums">
