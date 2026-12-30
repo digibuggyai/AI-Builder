@@ -5,7 +5,7 @@ import { clientIp } from "../auth/limits";
 import { type StaffEnv, audit, requireSignedIn } from "../auth/session";
 import { db } from "../context";
 import { QUOTE_STATUSES, type QuoteRequest, quoteRequests, sheetProducts, staffUsers, syncRuns } from "../db";
-import { autoPricePaise, finalPricePaise } from "../catalog";
+import { autoPricePaise, finalPricePaise, loadHidden } from "../catalog";
 import { previousOwner } from "../leads/service";
 import { syncSheet } from "../sheet/sync";
 import { indianMobile } from "./quotes";
@@ -34,7 +34,8 @@ adminRoutes.get("/admin/summary", async (c) => {
     .groupBy(sheetProducts.category);
   const [lastRun] = await db.select().from(syncRuns).orderBy(desc(syncRuns.startedAt)).limit(1);
   const [lastOk] = await db.select().from(syncRuns).where(eq(syncRuns.ok, true)).orderBy(desc(syncRuns.startedAt)).limit(1);
-  return c.json({ categories: rows, lastRun: lastRun ?? null, lastSuccess: lastOk ?? null });
+  const hidden = await loadHidden(db);
+  return c.json({ categories: rows, lastRun: lastRun ?? null, lastSuccess: lastOk ?? null, hidden });
 });
 
 const listQuery = z.object({

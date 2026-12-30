@@ -1,6 +1,7 @@
 import { eq, lt, sql } from "drizzle-orm";
 import { type Db, sheetProducts, syncRuns } from "../db";
 import { downloadSheet, readSheet } from "./read";
+import { toPart } from "./specs";
 
 export type SyncResult = {
   ok: boolean;
@@ -40,6 +41,9 @@ async function run(db: Db, trigger: string): Promise<SyncResult> {
     for (const p of products) {
       if (before.has(p.key) && before.get(p.key) !== p.pricePaise) priceChanges++;
     }
+
+    const added = products.filter((p) => !before.has(p.key));
+    const hidden = products.filter((p) => p.category !== "peripheral" && !toPart({ ...p, id: 0 }));
 
     const now = new Date();
     for (let i = 0; i < products.length; i += 500) {
@@ -101,7 +105,9 @@ async function run(db: Db, trigger: string): Promise<SyncResult> {
       .update(syncRuns)
       .set({ finishedAt: new Date(), ok: true, rows: products.length, priceChanges, error: missingTabs.length ? `Missing tabs: ${missingTabs.join(", ")}` : null })
       .where(eq(syncRuns.id, log!.id));
-    console.log(`Sheet sync (${trigger}): ${products.length} rows, ${priceChanges} price changes`);
+    console.log(`Sheet sync (${trigger}): ${products.length} rows, ${priceChanges} price changes, ${added.length} new`);
+    if (added.length) console.log(`New in the sheet: ${added.map((p) => p.name).join("; ")}`);
+    if (hidden.length) console.log(`Not shown on the site, specs unknown: ${hidden.map((p) => p.name).join("; ")}`);
     return result;
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);

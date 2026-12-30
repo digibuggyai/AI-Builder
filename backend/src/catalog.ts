@@ -42,6 +42,14 @@ export async function loadCatalog(db: Db): Promise<Catalog> {
   return catalog;
 }
 
+export async function loadHidden(db: Db): Promise<{ category: string; name: string }[]> {
+  const rows = await db
+    .select(columns)
+    .from(sheetProducts)
+    .where(and(eq(sheetProducts.active, true), ne(sheetProducts.category, "peripheral")));
+  return rows.filter((r) => !toPart(r)).map((r) => ({ category: r.category, name: r.name }));
+}
+
 export async function loadExtras(db: Db): Promise<Extra[]> {
   const rows = await db
     .select(columns)

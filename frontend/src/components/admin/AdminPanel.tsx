@@ -33,7 +33,7 @@ const FILTERS = [
 
 type CategoryStat = { category: string; total: number; inStock: number; missingPrice: number; overridden: number };
 type Run = { startedAt: string; finishedAt: string | null; ok: boolean | null; rows: number | null; priceChanges: number | null; error: string | null };
-type Summary = { categories: CategoryStat[]; lastRun: Run | null; lastSuccess: Run | null };
+type Summary = { categories: CategoryStat[]; lastRun: Run | null; lastSuccess: Run | null; hidden?: { category: string; name: string }[] };
 type Product = {
   id: number;
   name: string;
@@ -222,6 +222,7 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
   const stats = new Map(summary?.categories.map((c) => [c.category, c]));
   const missingTotal = summary?.categories.reduce((n, c) => n + c.missingPrice, 0) ?? 0;
   const run = summary?.lastRun;
+  const hidden = summary?.hidden ?? [];
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-20">
@@ -250,6 +251,19 @@ function Dashboard({ token, onLogout }: { token: string; onLogout: () => void })
             </button>
           </p>
         </div>
+      )}
+      {hidden.length > 0 && (
+        <details className="mt-3 rounded-xl border border-warn/40 bg-warn-tint p-4 text-sm">
+          <summary className="cursor-pointer font-semibold">
+            {hidden.length} {hidden.length === 1 ? "SKU is" : "SKUs are"} in the sheet but not on the site
+          </summary>
+          <p className="mt-2 text-muted">We don’t know the specs of these models yet, so the builder can’t check if they fit. Send this list to your developer.</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {hidden.map((h, i) => (
+              <li key={i} className="break-words">{h.name}</li>
+            ))}
+          </ul>
+        </details>
       )}
       {error && <p className="mt-4 rounded-lg bg-error-tint px-4 py-3 text-sm text-error">{error}</p>}
 

@@ -1,5 +1,5 @@
 import type { Case, Category, Cooler, Cpu, FormFactor, Gpu, MemoryType, Monitor, Motherboard, PartBase, Psu, Ram, Storage } from "@pcb/shared";
-import { CASE_FITS, COOLER_FITS, findFit, GPU_FITS, slotsFor } from "./library";
+import { BOARD_FITS, CASE_FITS, COOLER_FITS, findFit, GPU_FITS, RAM_LATENCIES, slotsFor, SSD_SPEEDS } from "./library";
 import type { Specs } from "./read";
 
 export type SheetRow = {
@@ -127,11 +127,13 @@ const CPU_TABLE: Record<string, CpuSpec> = {
   "5600X": [6, 12, 3.7, 4.6, 65, false, 4],
   "5700G": [8, 16, 3.8, 4.6, 65, true, 3],
   "7500F": [6, 12, 3.7, 5.0, 65, false, 5],
+  "7500X3D": [6, 12, 4.0, 4.5, 65, true, 5],
   "7600": [6, 12, 3.8, 5.1, 65, true, 5],
   "7600X": [6, 12, 4.7, 5.3, 105, true, 5],
   "8500G": [6, 12, 3.5, 5.0, 65, true, 4],
   "8600G": [6, 12, 4.3, 5.0, 65, true, 4],
   "8700G": [8, 16, 4.2, 5.1, 65, true, 4],
+  "7900X": [12, 24, 4.7, 5.6, 170, true, 5],
   "9600X": [6, 12, 3.9, 5.4, 65, true, 5],
   "7700X": [8, 16, 4.5, 5.4, 105, true, 5],
   "7800X3D": [8, 16, 4.2, 5.0, 120, true, 5],
@@ -226,7 +228,16 @@ const GPU_TABLE: [RegExp, string, number, number][] = [
   [/RX ?9070/, "RX 9070", 220, 650],
   [/RX ?9060 ?XT/, "RX 9060 XT", 160, 500],
   [/RX ?9050/, "RX 9050", 92, 450],
+  [/RX ?7900 ?XTX/, "RX 7900 XTX", 355, 800],
+  [/RX ?7900 ?XT/, "RX 7900 XT", 315, 750],
+  [/RX ?7900 ?GRE/, "RX 7900 GRE", 260, 750],
+  [/RX ?7800 ?XT/, "RX 7800 XT", 263, 700],
+  [/RX ?7700 ?XT/, "RX 7700 XT", 245, 700],
+  [/RX ?7600 ?XT/, "RX 7600 XT", 190, 600],
   [/RX ?7600/, "RX 7600", 165, 550],
+  [/RX ?6600(?! ?XT)/, "RX 6600", 132, 450],
+  [/RX ?6500 ?XT/, "RX 6500 XT", 107, 450],
+  [/RX ?6400/, "RX 6400", 53, 350],
 ];
 
 function toGpu(base: PartBase, raw: string, s: S): Gpu | null {
@@ -237,10 +248,10 @@ function toGpu(base: PartBase, raw: string, s: S): Gpu | null {
   const probe = sheetChip ? `${sheetChip} ${vramGb ?? ""}G` : up;
   const hit = GPU_TABLE.find(([re]) => re.test(probe)) ?? GPU_TABLE.find(([re]) => re.test(up));
   const tdpW = num(s, "tdpW") ?? hit?.[2];
-  const recommendedPsuW = num(s, "recommendedPsuW") ?? hit?.[3];
+  const fit = findFit(GPU_FITS, raw);
+  const recommendedPsuW = num(s, "recommendedPsuW") ?? fit?.psuW ?? hit?.[3];
   const chipset = hit?.[1] ?? str(s, "chipset");
   if (!chipset || tdpW == null || recommendedPsuW == null) return null;
-  const fit = findFit(GPU_FITS, raw);
   const maker = str(s, "chipMaker")?.toUpperCase();
   const chipMaker: Gpu["chipMaker"] =
     maker === "AMD" ? "AMD" : maker === "INTEL" ? "Intel" : maker === "NVIDIA" ? "NVIDIA" : /^RX|RADEON/i.test(chipset) ? "AMD" : /^ARC/i.test(chipset) ? "Intel" : "NVIDIA";
@@ -278,8 +289,10 @@ function toMotherboard(base: PartBase, raw: string, s: S): Motherboard | null {
     memoryOf(str(s, "memoryType")) ??
     (socket === "AM4" || socket === "LGA1200" || socket === "LGA1151" ? "DDR4" : socket === "LGA1700" ? (/DDR4/.test(up) ? "DDR4" : "DDR5") : "DDR5");
   const sheetForm = str(s, "formFactor");
+  const fit = findFit(BOARD_FITS, raw);
   const formFactor: FormFactor =
     (sheetForm ? formFactorOf(sheetForm) : null) ??
+    fit?.formFactor ??
     (/\bE-?ATX\b/.test(up)
       ? "E-ATX"
       : /\bITX\b/.test(up) || m?.[2] === "I"
@@ -293,11 +306,11 @@ function toMotherboard(base: PartBase, raw: string, s: S): Motherboard | null {
     chipset,
     formFactor,
     memoryType,
-    ramSlots: num(s, "ramSlots") ?? (formFactor === "Mini-ITX" ? 2 : null),
-    maxRamGb: num(s, "maxRamGb"),
+    ramSlots: num(s, "ramSlots") ?? fit?.ramSlots ?? (formFactor === "Mini-ITX" ? 2 : null),
+    maxRamGb: num(s, "maxRamGb") ?? fit?.maxRamGb ?? null,
     maxRamSpeedMts: num(s, "maxRamSpeedMts"),
-    m2Slots: num(s, "m2Slots"),
-    sataPorts: num(s, "sataPorts"),
+    m2Slots: num(s, "m2Slots") ?? fit?.m2Slots ?? null,
+    sataPorts: num(s, "sataPorts") ?? fit?.sataPorts ?? null,
     pcieVersion: num(s, "pcieVersion"),
     hasWifi: flag(s, "hasWifi") ?? /WI-?FI|WIFI/.test(up),
   };
@@ -328,7 +341,7 @@ function toRam(base: PartBase, raw: string, s: S): Ram | null {
     modules: num(s, "modules") ?? modules,
     capacityGb,
     speedMts,
-    casLatency: num(s, "casLatency") ?? (cl ? Number(cl[1]) : null),
+    casLatency: num(s, "casLatency") ?? (cl ? Number(cl[1]) : (findFit(RAM_LATENCIES, raw)?.casLatency ?? null)),
     heightMm: num(s, "heightMm"),
     rgb: flag(s, "rgb") ?? /RGB/.test(up),
   };
@@ -353,13 +366,14 @@ function toStorage(base: PartBase, raw: string, s: S): Storage | null {
           : /NVME|M\.2|GEN ?\d|990|9100|SN\d{4}|P3|P310|P510|T700|E100|S60|S70|MP\d{3}|980B/.test(up)
             ? "NVMe"
             : "SATA SSD";
+  const speed = findFit(SSD_SPEEDS, raw);
   return {
     ...base,
     type,
     capacityGb,
     pcieVersion: num(s, "pcieVersion") ?? (gen ? Number(gen[1]) : null),
-    readMbps: num(s, "readMbps"),
-    writeMbps: num(s, "writeMbps"),
+    readMbps: num(s, "readMbps") ?? speed?.readMbps ?? null,
+    writeMbps: num(s, "writeMbps") ?? speed?.writeMbps ?? null,
   };
 }
 
