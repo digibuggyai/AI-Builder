@@ -1,8 +1,10 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
+import { secureHeaders } from "hono/secure-headers";
 import { db } from "./context";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
@@ -18,10 +20,13 @@ import { startLeadSchedule } from "./leads/schedule";
 import { startSheetSchedule } from "./sheet/sync";
 
 const app = new Hono();
+const smallBody = bodyLimit({ maxSize: 256 * 1024, onError: (c) => c.json({ error: "That request is too big." }, 413) });
 
 app.use(logger());
+app.use(secureHeaders({ crossOriginResourcePolicy: "cross-origin" }));
 app.use(compress());
 app.use("*", cors({ origin: (process.env.WEB_ORIGIN ?? "http://localhost:3000").split(",") }));
+app.use("*", (c, next) => (c.req.path === "/import" ? next() : smallBody(c, next)));
 
 app.get("/health", (c) => c.json({ ok: true }));
 app.route("/", partsRoutes);
