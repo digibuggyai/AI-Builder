@@ -1,22 +1,12 @@
 import { QUOTE_BUDGETS, QUOTE_CONTACT, QUOTE_EXTRAS, QUOTE_TIMELINES, QUOTE_USES } from "@pcb/shared";
 import { Hono } from "hono";
 import { z } from "zod";
+import { clientIp, requestCounter } from "../auth/limits";
 import { createLead } from "../leads/service";
 
 export const quoteRoutes = new Hono();
 
-const LIMIT = { requests: 5, windowMs: 60 * 60_000 };
-const hits = new Map<string, number[]>();
-
-function allowed(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < LIMIT.windowMs);
-  if (recent.length >= LIMIT.requests) return false;
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5000) hits.clear();
-  return true;
-}
+const allowed = requestCounter({ windowMs: 60 * 60_000, max: 5 });
 
 export const indianMobile = z
   .string()
@@ -59,8 +49,7 @@ quoteRoutes.post("/quotes", async (c) => {
   const { company, ...data } = parsed.data;
   if (company) return c.json({ ok: true }, 201);
 
-  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (!allowed(ip)) return c.json({ error: "You've sent a few requests already. We'll be in touch, or message us on WhatsApp." }, 429);
+  if (!allowed(clientIp(c))) return c.json({ error: "You've sent a few requests already. We'll be in touch, or message us on WhatsApp." }, 429);
 
   await createLead({ ...data, source: "form", extras: [...new Set(data.extras)], timeline: data.timeline ?? null });
   return c.json({ ok: true }, 201);

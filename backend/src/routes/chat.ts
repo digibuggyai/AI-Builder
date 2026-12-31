@@ -2,6 +2,7 @@ import type { Build } from "@pcb/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type ChatMessage, chatWithTools, hasOpenAIKey, OpenAIError } from "../ai/openai";
+import { clientIp, requestCounter } from "../auth/limits";
 import { systemPrompt } from "../chat/prompt";
 import { buildSummary, runTool, TOOLS } from "../chat/tools";
 import { getCatalog } from "../context";
@@ -11,8 +12,6 @@ import { indianMobile } from "./quotes";
 export const chatRoutes = new Hono();
 
 const MAX_ROUNDS = 6;
-const LIMIT = { requests: 30, windowMs: 10 * 60_000 };
-
 const body = z.object({
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(2000) }))
@@ -21,23 +20,12 @@ const body = z.object({
     .refine((m) => m.at(-1)!.role === "user", "The last message must be from the user"),
 });
 
-const hits = new Map<string, number[]>();
-
-function allowed(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < LIMIT.windowMs);
-  if (recent.length >= LIMIT.requests) return false;
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5000) hits.clear();
-  return true;
-}
+const allowed = requestCounter({ windowMs: 10 * 60_000, max: 30 });
 
 chatRoutes.post("/chat", async (c) => {
   if (!hasOpenAIKey()) return c.json({ error: "Chat isn't set up yet. Message us on WhatsApp instead." }, 503);
 
-  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (!allowed(ip)) return c.json({ error: "Too many messages. Try again in a few minutes, or message us on WhatsApp." }, 429);
+  if (!allowed(clientIp(c))) return c.json({ error: "Too many messages. Try again in a few minutes, or message us on WhatsApp." }, 429);
 
   const parsed = body.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Invalid chat" }, 400);

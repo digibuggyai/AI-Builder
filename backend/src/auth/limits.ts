@@ -1,8 +1,10 @@
 import type { Context, MiddlewareHandler } from "hono";
 
 export function clientIp(c: Context) {
-  const forwarded = c.req.header("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean);
-  return forwarded?.at(-1) ?? c.req.header("x-real-ip") ?? "local";
+  const hops = c.req.header("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+  const real = c.req.header("x-real-ip")?.trim();
+  const isProxy = hops.length > 1 && real === hops.at(-1);
+  return real && !isProxy ? real : (hops[0] ?? "local");
 }
 
 function windowed(windowMs: number) {
@@ -29,6 +31,11 @@ function windowed(windowMs: number) {
 export function failureCounter({ windowMs, max }: { windowMs: number; max: number }) {
   const w = windowed(windowMs);
   return { blocked: (key: string) => w.count(key) >= max, fail: (key: string) => void w.add(key) };
+}
+
+export function requestCounter({ windowMs, max }: { windowMs: number; max: number }) {
+  const w = windowed(windowMs);
+  return (key: string) => w.count(key) < max && w.add(key) > 0;
 }
 
 export function rateLimit({

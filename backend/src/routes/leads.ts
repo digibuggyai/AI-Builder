@@ -1,26 +1,13 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import { clientIp, requestCounter } from "../auth/limits";
 import { createLead } from "../leads/service";
 import { indianMobile } from "./quotes";
 
 export const leadRoutes = new Hono();
 
-function limiter(requests: number, windowMs: number) {
-  const hits = new Map<string, number[]>();
-  return (ip: string) => {
-    const now = Date.now();
-    const recent = (hits.get(ip) ?? []).filter((t) => now - t < windowMs);
-    if (recent.length >= requests) return false;
-    recent.push(now);
-    hits.set(ip, recent);
-    if (hits.size > 5000) hits.clear();
-    return true;
-  };
-}
-
-const leadLimit = limiter(40, 60 * 60_000);
-const tapLimit = limiter(60, 60 * 60_000);
-const ipOf = (h: string | undefined) => h?.split(",")[0]?.trim() ?? "local";
+const leadLimit = requestCounter({ windowMs: 60 * 60_000, max: 40 });
+const tapLimit = requestCounter({ windowMs: 60 * 60_000, max: 60 });
 
 const short = (max: number) => z.string().trim().max(max);
 
@@ -54,7 +41,7 @@ leadRoutes.post("/leads", async (c) => {
   if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "Check your details and try again" }, 400);
   const { company, note, ...data } = parsed.data;
   if (company) return c.json({ ok: true }, 201);
-  if (!leadLimit(ipOf(c.req.header("x-forwarded-for")))) return c.json({ ok: true }, 202);
+  if (!leadLimit(clientIp(c))) return c.json({ ok: true }, 202);
 
   await createLead({ ...data, message: note || undefined, contactVia: data.source === "callback" ? "call" : "whatsapp" });
   return c.json({ ok: true }, 201);
@@ -80,7 +67,7 @@ leadRoutes.post("/leads/tap", async (c) => {
     return c.body(null, 204);
   }
   const parsed = tapBody.safeParse(json);
-  if (!parsed.success || !tapLimit(ipOf(c.req.header("x-forwarded-for")))) return c.body(null, 204);
+  if (!parsed.success || !tapLimit(clientIp(c))) return c.body(null, 204);
 
   const { page, text, label, ref, phone, email } = parsed.data;
   const build = text?.match(/(?:for the|in the|book the|about the) (.{3,80}?) build/i)?.[1];
