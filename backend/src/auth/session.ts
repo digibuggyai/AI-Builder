@@ -114,12 +114,15 @@ export const tempPasswordExpired = (user: StaffUser) =>
   Boolean(user.mustChangePassword && user.passwordExpiresAt && user.passwordExpiresAt.getTime() < Date.now());
 
 export async function recordFailure(user: StaffUser) {
-  const failed = user.failedLogins + 1;
-  if (failed >= MAX_FAILED_ATTEMPTS) {
+  const [row] = await db
+    .update(staffUsers)
+    .set({ failedLogins: sql`${staffUsers.failedLogins} + 1` })
+    .where(eq(staffUsers.id, user.id))
+    .returning({ failed: staffUsers.failedLogins });
+  if ((row?.failed ?? 0) >= MAX_FAILED_ATTEMPTS) {
     await updateStaff(user.id, { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) });
     return true;
   }
-  await updateStaff(user.id, { failedLogins: failed });
   return false;
 }
 

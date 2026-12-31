@@ -148,6 +148,7 @@ authRoutes.post("/auth/password", requireSignedIn, accountLimit, async (c) => {
   const b = await body(c);
   const current = text(b.current, 300);
   const next = text(b.password, 300);
+  if (isLocked(user)) return c.json({ error: LOCKED }, 429);
   if (!(await verifyPassword(current, user.passwordHash))) {
     const locked = await recordFailure(user);
     return c.json({ error: locked ? LOCKED : "Your current password is not right." }, locked ? 429 : 400);
@@ -163,6 +164,7 @@ authRoutes.post("/auth/password", requireSignedIn, accountLimit, async (c) => {
 authRoutes.post("/auth/recovery-codes", requireSignedIn, accountLimit, async (c) => {
   const user = c.get("staff");
   const b = await body(c);
+  if (isLocked(user)) return c.json({ error: LOCKED }, 429);
   if (!(await verifyPassword(text(b.password, 300), user.passwordHash))) {
     const locked = await recordFailure(user);
     return c.json({ error: locked ? LOCKED : "Your password is not right." }, locked ? 429 : 400);
