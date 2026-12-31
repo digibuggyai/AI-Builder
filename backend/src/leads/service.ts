@@ -1,5 +1,5 @@
 import { quoteUseLabel } from "@pcb/shared";
-import { and, asc, desc, eq, gte, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import { db } from "../context";
 import { type LeadSource, type QuoteRequest, quoteRequests, staffUsers } from "../db";
 import { type EmailBlock, sendEmail, teamInbox } from "./email";
@@ -13,6 +13,7 @@ export const SOURCE_LABEL: Record<LeadSource, string> = {
   chat: "Chatbot",
   whatsapp: "WhatsApp chat",
   callback: "Call me back",
+  consultation: "Paid consultation",
 };
 
 export type NewLead = Omit<typeof quoteRequests.$inferInsert, "id" | "hot" | "assignedTo" | "status" | "remindedAt" | "createdAt" | "updatedAt">;
@@ -22,7 +23,7 @@ const HOT_RUPEES = 200_000;
 const DEDUPE_MS = 30 * 60_000;
 
 export function isHot(lead: Pick<NewLead, "source" | "budget" | "details">) {
-  if (lead.source === "quotation" || lead.source === "booking" || lead.source === "callback") return true;
+  if (lead.source === "quotation" || lead.source === "booking" || lead.source === "callback" || lead.source === "consultation") return true;
   if (lead.budget && HOT_BUDGETS.has(lead.budget)) return true;
   const rupees = lead.details?.budgetRupees ?? lead.details?.totalRupees;
   return rupees != null && rupees >= HOT_RUPEES;
@@ -63,6 +64,9 @@ export function leadRows(lead: QuoteRequest, assignee: string | null): EmailBloc
         ["Build", d.buildName],
         ["Price", d.totalRupees ? `${rupees(d.totalRupees)}${d.priceIsLive === false ? " (listed price)" : ""}` : null],
         ["Quotation", d.quotationId],
+        ["Paid", d.paidRupees ? `${rupees(d.paidRupees)} by UPI, customer says` : null],
+        ["UPI reference", d.utr ? `${d.utr} (check it in the bank before the call)` : null],
+        ["Chat ref", d.ref],
         ["Use", lead.useCase ? quoteUseLabel(lead.useCase) : null],
         ["Budget", lead.budget ?? (d.budgetRupees ? rupees(d.budgetRupees) : null)],
         ["Needs", lead.extras.length ? lead.extras.join(", ") : null],
@@ -100,6 +104,15 @@ export async function previousOwner(phone: string) {
   if (!last?.assignedTo) return null;
   const [owner] = await db.select().from(staffUsers).where(eq(staffUsers.id, last.assignedTo));
   return owner ?? null;
+}
+
+export async function paymentUsed(utr: string, phone: string) {
+  const [row] = await db
+    .select({ id: quoteRequests.id })
+    .from(quoteRequests)
+    .where(and(eq(quoteRequests.source, "consultation"), sql`${quoteRequests.details}->>'utr' = ${utr}`, ne(quoteRequests.phone, phone)))
+    .limit(1);
+  return Boolean(row);
 }
 
 export async function createLead(input: NewLead) {

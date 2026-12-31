@@ -9,6 +9,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { HeroModes } from "@/components/ModeCards";
 import { ReadyBuilds } from "@/components/ReadyBuilds";
 import { CallMeBack } from "@/components/CallMeBack";
+import { ConsultButton } from "@/components/ConsultButton";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { heroQuotes } from "@/lib/heroQuote";
 import { formatINR } from "@/lib/parts";
@@ -166,7 +167,6 @@ function Hero() {
 }
 
 function BeginOptions() {
-  const consult = SITE.consultUrl ?? whatsappWith(`Hi Digibuggy, I'd like to book the ₹${SITE.consultRupees} expert consultation for a new PC.`);
   return (
     <section aria-labelledby="begin-title" className="mx-auto max-w-6xl px-4 pt-16 sm:pt-24">
       <SectionHead id="begin-title" label="Where to start" meta="Free quote or a ₹99 expert call" title="Two ways to begin" highlight="your build." />
@@ -198,11 +198,8 @@ function BeginOptions() {
           </span>
         </Link>
 
-        <a
-          href={consult}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`group relative isolate flex min-h-[300px] flex-col overflow-hidden rounded-3xl ${NAVY} p-6 text-white transition-transform hover:-translate-y-1 sm:p-8`}
+        <div
+          className={`group relative isolate flex min-h-[300px] flex-col overflow-clip rounded-3xl ${NAVY} p-6 text-white transition-transform hover:-translate-y-1 sm:p-8`}
         >
           <div aria-hidden className="absolute -right-24 -bottom-24 -z-10 size-80 rounded-full bg-[radial-gradient(closest-side,rgb(244_188_68/0.28),transparent)]" />
           <div className="flex items-start justify-between">
@@ -215,13 +212,13 @@ function BeginOptions() {
           <p className="mt-2 max-w-sm text-[#d5dde8]">
             Not sure what you need? A Digibuggy build expert plans the PC with you, around your work, your games and your budget.
           </p>
-          <span className="mt-auto inline-flex items-center gap-2 pt-8 font-semibold">
+          <ConsultButton className="mt-auto inline-flex cursor-pointer items-center gap-2 self-start pt-8 font-semibold after:absolute after:inset-0">
             Book a consultation
             <span className="grid size-8 place-items-center rounded-full bg-white text-navy transition-colors group-hover:bg-accent group-hover:text-accent-ink">
               <ArrowUpRight className="size-4" aria-hidden />
             </span>
-          </span>
-        </a>
+          </ConsultButton>
+        </div>
       </div>
     </section>
   );

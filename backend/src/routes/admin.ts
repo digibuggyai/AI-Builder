@@ -133,6 +133,7 @@ const quoteList = z.object({
 });
 
 const refOf = sql<string>`${quoteRequests.details}->>'ref'`;
+const utrOf = sql<string>`${quoteRequests.details}->>'utr'`;
 const contactPhoneOf = sql<string>`${quoteRequests.details}->'contact'->>'phone'`;
 
 function matchesSearch(q: string) {
@@ -141,6 +142,7 @@ function matchesSearch(q: string) {
   const digits = /^[+\d\s()-]+$/.test(text) ? text.replace(/\D/g, "").slice(-10) : "";
   return or(
     ilike(refOf, like),
+    ilike(utrOf, like),
     ilike(quoteRequests.name, like),
     ilike(quoteRequests.email, like),
     digits.length >= 4 ? ilike(quoteRequests.phone, `%${digits}%`) : undefined,

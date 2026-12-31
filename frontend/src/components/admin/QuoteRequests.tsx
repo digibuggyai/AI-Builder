@@ -8,7 +8,7 @@ import { toast } from "@/lib/toast";
 import { call, when } from "./api";
 
 type Status = "new" | "contacted" | "quoted" | "closed";
-type Source = "form" | "quotation" | "booking" | "chat" | "whatsapp" | "callback";
+type Source = "form" | "quotation" | "booking" | "chat" | "whatsapp" | "callback" | "consultation";
 type View = "leads" | "taps";
 
 type Details = {
@@ -24,6 +24,8 @@ type Details = {
   budgetRupees?: number | null;
   summary?: string;
   ref?: string;
+  utr?: string;
+  paidRupees?: number;
   contact?: { phone: string; email?: string };
 };
 
@@ -80,6 +82,7 @@ const SOURCES: Record<Source, { label: string; style: string }> = {
   chat: { label: "Chat callback", style: "bg-warn-tint text-warn" },
   whatsapp: { label: "WhatsApp chat", style: "bg-[#25D366]/12 text-[#1a7f3f]" },
   callback: { label: "Call me back", style: "bg-warn-tint text-warn" },
+  consultation: { label: "Paid consultation", style: "bg-accent text-accent-ink" },
 };
 
 const displayPhone = (p: string) => p.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2");
@@ -435,7 +438,13 @@ function LeadCard({
           ["Also needs", q.extras.length ? q.extras.join(", ") : null],
           ["When", q.timeline],
         ]
-      : [
+      : q.source === "consultation"
+        ? [
+          ["Paid by UPI", d.paidRupees ? rupees(d.paidRupees) : null],
+          ["UPI reference", d.utr ?? null],
+          ["Assigned", team.find((m) => m.id === q.assignedTo)?.name ?? null],
+        ]
+        : [
           ["Build", d.buildName ?? null],
           ["Total", d.totalRupees ? `${rupees(d.totalRupees)}${d.priceIsLive === false ? " (listed)" : ""}` : null],
           [q.source === "chat" ? "Budget" : "Quotation", q.source === "chat" ? (d.budgetRupees ? rupees(d.budgetRupees) : null) : (d.quotationId ?? null)],
@@ -509,6 +518,12 @@ function LeadCard({
           </div>
         ))}
       </dl>
+
+      {q.source === "consultation" && (
+        <p className="mt-4 rounded-xl bg-warn-tint px-3.5 py-3 text-sm text-warn">
+          The customer typed this reference. Find it in the Kotak statement before the call.
+        </p>
+      )}
 
       {d.summary && <p className="mt-4 rounded-xl bg-surface-2 px-3.5 py-3 text-sm whitespace-pre-wrap">{d.summary}</p>}
       {q.message && (

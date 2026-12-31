@@ -9,9 +9,12 @@ export type LeadDetails = {
   items?: string[];
   page?: string;
   link?: string;
+  ref?: string;
+  utr?: string;
+  paidRupees?: number;
 };
 
-export async function sendLead(lead: { source: "quotation" | "booking" | "callback" | "chat"; name?: string; phone: string; email?: string; note?: string; details: LeadDetails }) {
+export async function sendLead(lead: { source: "quotation" | "booking" | "callback" | "chat" | "consultation"; name?: string; phone: string; email?: string; note?: string; details: LeadDetails }) {
   const res = await fetch(`${API_URL}/leads`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

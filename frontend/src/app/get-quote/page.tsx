@@ -2,9 +2,10 @@ import { ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ModeGrid } from "@/components/ModeCards";
+import { ConsultButton } from "@/components/ConsultButton";
 import { QuoteForm } from "@/components/QuoteForm";
 import { formatINR } from "@/lib/parts";
-import { SITE, whatsappWith } from "@/lib/site";
+import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Get a Custom PC Quote Online",
@@ -15,7 +16,6 @@ export const metadata: Metadata = {
 };
 
 export default function GetQuotePage() {
-  const consult = SITE.consultUrl ?? whatsappWith(`Hi Digibuggy, I'd like to book the ₹${SITE.consultRupees} expert consultation for a new PC.`);
   return (
     <div className="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:pb-24">
       <p className="text-[11px] font-semibold tracking-[0.16em] text-highlight uppercase">Get a quote</p>
@@ -67,23 +67,20 @@ export default function GetQuotePage() {
         </div>
       </div>
 
-      <a
-        href={consult}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="group mt-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-surface p-5 transition-colors hover:border-border-strong sm:p-6"
+      <div
+        className="group relative mt-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-surface p-5 transition-colors hover:border-border-strong sm:p-6"
       >
         <span>
           <span className="block font-display text-lg font-bold">Rather talk it through first?</span>
           <span className="block text-sm text-muted">Book a {formatINR(SITE.consultRupees)} consultation with a Digibuggy build expert.</span>
         </span>
-        <span className="inline-flex items-center gap-2 text-sm font-semibold">
+        <ConsultButton className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold after:absolute after:inset-0">
           Book a consultation
           <span className="grid size-8 place-items-center rounded-full bg-foreground text-background transition-colors group-hover:bg-accent group-hover:text-accent-ink">
             <ArrowUpRight className="size-4" aria-hidden />
           </span>
-        </span>
-      </a>
+        </ConsultButton>
+      </div>
 
       <p className="mt-8 text-sm text-muted">
         Want to see finished builds first?{" "}
