@@ -1,6 +1,7 @@
 import { CATEGORIES, checkBuild, estimateWattage, resolveSelection, totalRupees, toSelection } from "@pcb/shared";
 import { Hono } from "hono";
 import { z } from "zod";
+import { rateLimit } from "../auth/limits";
 import { db, getCatalog } from "../context";
 import { buildItems, builds, eq } from "../db";
 import { budget, selection, useCase } from "../schemas";
@@ -24,7 +25,7 @@ const saveBody = z.object({
   parts: selection,
 });
 
-buildRoutes.post("/builds", async (c) => {
+buildRoutes.post("/builds", rateLimit({ windowMs: 60 * 60_000, max: 30 }), async (c) => {
   const parsed = saveBody.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: 'Send JSON like { "mode": "advanced", "parts": { "cpu": "..." } }' }, 400);
 

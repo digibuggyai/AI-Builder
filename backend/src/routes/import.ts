@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { chatJson, hasOpenAIKey, OpenAIError, type ChatMessage } from "../ai/openai";
+import { rateLimit } from "../auth/limits";
 import { getCatalog } from "../context";
 
 export const importRoutes = new Hono();
@@ -65,6 +66,7 @@ function catalogText(catalog: Catalog): string {
 
 importRoutes.post(
   "/import",
+  rateLimit({ windowMs: 60 * 60_000, max: 15, message: "Too many imports. Try again in an hour, or send us your list on WhatsApp." }),
   bodyLimit({
     maxSize: 10 * 1024 * 1024,
     onError: (c) => c.json({ error: "That file is too big. Use an image under 5 MB." }, 413),
