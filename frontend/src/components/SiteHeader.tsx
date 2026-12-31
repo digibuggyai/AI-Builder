@@ -16,7 +16,7 @@ const NAV = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const onLanding = pathname === "/";
+  const onLanding = pathname === "/" || pathname === "/index";
   const [hidden, setHidden] = useState(false);
   const [atTop, setAtTop] = useState(true);
   const [openAt, setOpenAt] = useState<string | null>(null);
